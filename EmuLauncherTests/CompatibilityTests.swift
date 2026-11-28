@@ -54,6 +54,7 @@ private struct Fixture {
     #expect(c.issues.isEmpty)
     #expect(c.systems.count == 2)
     #expect(c.games.count == 2)
+    #expect(c.platformsWithGames.map(\.id) == ["nes"])
     let system = try #require(c.systems.first { $0.id == "nes" })
     let game = try #require(c.recent.first)
     #expect(game.name == "Pokémon 日本")

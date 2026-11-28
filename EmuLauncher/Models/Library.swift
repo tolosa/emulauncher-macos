@@ -66,6 +66,10 @@ struct Catalog: Sendable {
     var rules = FindRules()
     var issues: [String] = []
 
+    var platformsWithGames: [Platform] {
+        systems.filter { byPlatform[$0.id] != nil }
+    }
+
     mutating func index() {
         games.sort {
             let order = ($0.fields["sortname"] ?? $0.name).localizedStandardCompare($1.fields["sortname"] ?? $1.name)

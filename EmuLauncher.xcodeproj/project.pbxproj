@@ -6,10 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		EA0000000000000000000001 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = EA0000000000000000000002 /* AppIcon.icns */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		EA0000000000000000000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,26 +17,35 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		EA0000000000000000000002 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
-		EA0000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		EA0000000000000000000005 /* EmuLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EmuLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA0000000000000000000006 /* EmuLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EmuLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EA0000000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		EA0000000000000000000008 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.module-map; path = module.modulemap; sourceTree = "<group>"; };
-		EA0000000000000000000009 /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		EA0000000000000000000019 /* Exceptions for "EmuLauncher" folder in "EmuLauncher" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CExpat/module.modulemap,
+				CExpat/shim.h,
+				Info.plist,
+			);
+			target = EA0000000000000000000011 /* EmuLauncher */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		EA0000000000000000000013 /* EmuLauncher */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			name = EmuLauncher;
-			path = Sources/EmuLauncher;
+			exceptions = (
+				EA0000000000000000000019 /* Exceptions for "EmuLauncher" folder in "EmuLauncher" target */,
+			);
+			path = EmuLauncher;
 			sourceTree = "<group>";
 		};
 		EA0000000000000000000014 /* EmuLauncherTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			name = EmuLauncherTests;
-			path = Tests/EmuLauncherTests;
+			path = EmuLauncherTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -68,30 +73,9 @@
 			children = (
 				EA0000000000000000000013 /* EmuLauncher */,
 				EA0000000000000000000014 /* EmuLauncherTests */,
-				EA0000000000000000000016 /* CExpat */,
-				EA0000000000000000000017 /* Support */,
 				EA0000000000000000000007 /* README.md */,
 				EA0000000000000000000018 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		EA0000000000000000000016 /* CExpat */ = {
-			isa = PBXGroup;
-			children = (
-				EA0000000000000000000008 /* module.modulemap */,
-				EA0000000000000000000009 /* shim.h */,
-			);
-			name = CExpat;
-			path = Sources/CExpat;
-			sourceTree = "<group>";
-		};
-		EA0000000000000000000017 /* Support */ = {
-			isa = PBXGroup;
-			children = (
-				EA0000000000000000000002 /* AppIcon.icns */,
-				EA0000000000000000000004 /* Info.plist */,
-			);
-			path = Support;
 			sourceTree = "<group>";
 		};
 		EA0000000000000000000018 /* Products */ = {
@@ -185,7 +169,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EA0000000000000000000001 /* AppIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -236,7 +219,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/Sources/CExpat";
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/EmuLauncher/CExpat";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -252,7 +235,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/Sources/CExpat";
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/EmuLauncher/CExpat";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
@@ -260,9 +243,10 @@
 		EA0000000000000000000042 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_FILE = EmuLauncher/Info.plist;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -272,9 +256,10 @@
 		EA0000000000000000000043 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_FILE = EmuLauncher/Info.plist;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac;
 				PRODUCT_NAME = "$(TARGET_NAME)";

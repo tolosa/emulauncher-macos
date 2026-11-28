@@ -12,7 +12,7 @@ case "${CONFIGURATION:-Release}" in
     *) echo "CONFIGURATION must be Debug or Release." >&2; exit 2 ;;
 esac
 
-derived_data="$PWD/.build/xcode"
+derived_data="$PWD/DerivedData"
 xcodebuild -project EmuLauncher.xcodeproj -scheme EmuLauncher \
     -configuration "$configuration" -destination "platform=macOS,arch=$(uname -m)" \
     -derivedDataPath "$derived_data" build

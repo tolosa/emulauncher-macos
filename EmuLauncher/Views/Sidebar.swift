@@ -11,7 +11,7 @@ struct Sidebar: View {
                 Label("Recently Played", systemImage: "clock.arrow.circlepath").tag(Shelf.recent)
             }
             Section("Platforms") {
-                ForEach(catalog.systems) { system in
+                ForEach(catalog.platformsWithGames) { system in
                     HStack(spacing: 9) {
                         Artwork(request: .platform(system.artwork)).frame(width: 28, height: 23)
                         Text(system.name).lineLimit(1).truncationMode(.tail)

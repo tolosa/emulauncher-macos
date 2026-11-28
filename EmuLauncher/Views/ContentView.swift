@@ -78,7 +78,13 @@ struct ContentView: View {
         .alert("EmuLauncher", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
             Button("OK") { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
-        .onChange(of: store.revision, initial: true) { refreshID += 1; updateGames() }
+        .onChange(of: store.revision, initial: true) {
+            if case let .platform(id) = shelf, store.catalog.byPlatform[id] == nil {
+                shelf = .all
+            }
+            refreshID += 1
+            updateGames()
+        }
         .onChange(of: shelf) { refreshID += 1; updateGames() }
         .onChange(of: query) { refreshID += 1; updateGames() }
     }

@@ -20,7 +20,7 @@ xcodebuild -project EmuLauncher.xcodeproj -scheme EmuLauncher -destination "plat
 
 ## Library
 
-The default data folder is `~/ES-DE`. The File menu lets you choose a different data folder or ES-DE application and reload the library. The ROM and media roots come from ES-DE’s settings. Platforms with games appear first. Search filters the current view.
+The default data folder is `~/ES-DE`. The File menu lets you choose a different data folder or ES-DE application and reload the library. The ROM and media roots come from ES-DE’s settings. The sidebar shows only platforms with games. Search filters the current view.
 
 Single-click a cover to inspect its metadata. Double-click it, press Return in the focused grid, or use **Launch Game** to play. EmuLauncher applies ES-DE’s game-specific emulator choice when enabled, then the system choice, then the first configured command. The corresponding emulator and any required core must be installed.
 

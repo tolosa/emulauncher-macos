@@ -1,5 +1,4 @@
-.build/
+DerivedData/
 dist/
 .DS_Store
-.swiftpm/
 xcuserdata/
