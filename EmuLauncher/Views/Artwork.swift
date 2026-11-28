@@ -10,7 +10,7 @@ struct ArtRequest: Hashable, Sendable {
         let system = media.appendingPathComponent(game.id.system, isDirectory: true)
         return Self(bases: kinds.map { system.appendingPathComponent($0).appendingPathComponent(game.mediaPath) }, pixels: pixels)
     }
-    static func platform(_ url: URL) -> Self { Self(bases: [url], pixels: 72, hasExtension: true) }
+    static func platform(_ url: URL, pixels: Int = 72) -> Self { Self(bases: [url], pixels: pixels, hasExtension: true) }
 }
 
 private actor ThumbnailCache {
@@ -50,6 +50,7 @@ struct Artwork: View {
     let request: ArtRequest
     var mode: ContentMode = .fit
     var fallback = "gamecontroller"
+    var fallbackSize: CGFloat?
     @State private var image: CGImage?
 
     static func clearCache() async { await ThumbnailCache.shared.clear() }
@@ -59,7 +60,7 @@ struct Artwork: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: mode)
             } else {
-                Image(systemName: fallback).font(.system(size: request.hasExtension ? 13 : 30, weight: .light))
+                Image(systemName: fallback).font(.system(size: fallbackSize ?? (request.hasExtension ? 13 : 30), weight: .light))
                     .foregroundStyle(.secondary.opacity(0.6))
             }
         }

@@ -6,6 +6,8 @@ struct GameGrid: View {
     let media: URL
     let coverWidth: CGFloat
     let platformCount: Int?
+    let platformArtwork: URL?
+    let platformROMBytes: Int64?
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
     @FocusState private var focused: Bool
@@ -15,16 +17,7 @@ struct GameGrid: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
-                            HStack(spacing: 7) {
-                                Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
-                                if let count = platformCount, count > 0 {
-                                    Text("·")
-                                    Text("\(count) \(count == 1 ? "platform" : "platforms")")
-                                }
-                            }.font(.callout).foregroundStyle(.secondary)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
+                        header
                         if games.isEmpty {
                             ContentUnavailableView(title == "Recently Played" ? "No recent sessions" : "No games here",
                                 systemImage: title == "Recently Played" ? "clock" : "gamecontroller",
@@ -82,6 +75,36 @@ struct GameGrid: View {
                     selection = next.id
                     scroll.scrollTo(next.id)
                 }
+            }
+        }
+    }
+
+    private var header: some View {
+        let artworkWidth: CGFloat = 88
+        return VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
+            HStack(spacing: 7) {
+                Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
+                if let count = platformCount, count > 0 {
+                    Text("·")
+                    Text("\(count) \(count == 1 ? "platform" : "platforms")")
+                }
+                if let bytes = platformROMBytes {
+                    Text("·").accessibilityHidden(true)
+                    Text(bytes, format: .byteCount(style: .file))
+                }
+            }.font(.callout).foregroundStyle(.secondary)
+        }
+        .padding(.trailing, platformArtwork == nil ? 0 : artworkWidth + 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .trailing) {
+            if let platformArtwork {
+                GeometryReader { geometry in
+                    Artwork(request: .platform(platformArtwork, pixels: 192), fallbackSize: geometry.size.height)
+                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .trailing)
+                }
+                .frame(width: artworkWidth)
+                .accessibilityHidden(true)
             }
         }
     }

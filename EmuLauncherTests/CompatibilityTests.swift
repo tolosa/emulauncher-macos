@@ -121,6 +121,23 @@ private struct Fixture {
     #expect(c.games.contains { $0.id.path == "link/A.zip" && $0.mediaPath == "link/A" })
 }
 
+@Test func totalsPlatformROMFilesIncludingGroupedAndLinkedDiscs() throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    let external = f.root.appendingPathComponent("External")
+    let disc = f.roms.appendingPathComponent("discs.m3u/disc.bin")
+    try f.write("ROM", f.roms.appendingPathComponent(f.title))
+    try f.write("disc", disc)
+    try f.write("disc 2", external.appendingPathComponent("disc2.bin"))
+    let fm = FileManager.default
+    try fm.createSymbolicLink(at: f.roms.appendingPathComponent("linked-disc.bin"), withDestinationURL: disc)
+    try fm.createSymbolicLink(at: f.roms.appendingPathComponent("linked-folder"), withDestinationURL: external)
+    try fm.createSymbolicLink(at: external.appendingPathComponent("cycle"), withDestinationURL: f.roms)
+
+    let catalog = try CatalogReader.load(f.location)
+    #expect(catalog.romBytesByPlatform == ["nes": 13])
+}
+
 @Test func recentlyPlayedIsLimitedAndNewestFirst() {
     var c = Catalog()
     let formatter = PlayHistory.timestampFormatter()

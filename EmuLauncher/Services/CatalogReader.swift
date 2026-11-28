@@ -60,9 +60,47 @@ enum CatalogReader {
         try applyArcadeNames(to: &library.games, platforms: arcade, resources: location.resources,
                             stripExtra: settings["MAMENameStripExtraInfo"] != "false")
         library.index()
+        for system in library.platformsWithGames {
+            try Task.checkCancellation()
+            let externalROMs = library.shelf(.platform(system.id)).filter { $0.id.path.hasPrefix("/") }.map(\.rom)
+            library.romBytesByPlatform[system.id] = romBytes(in: [system.directory] + externalROMs)
+        }
         let populated = Set(library.byPlatform.keys)
         library.systems = library.systems.filter { populated.contains($0.id) } + library.systems.filter { !populated.contains($0.id) }
         return library
+    }
+
+    private static func romBytes(in roots: [URL]) -> Int64 {
+        let fm = FileManager.default
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        let directoryKeys = Array(keys)
+        var visited: Set<String> = []
+        var total: Int64 = 0
+
+        // Normalize roots and link targets to the same physical paths returned by directory listings.
+        func resolved(_ file: URL) -> URL? {
+            file.withUnsafeFileSystemRepresentation { path in
+                guard let path, let target = realpath(path, nil) else { return nil }
+                defer { free(target) }
+                return URL(fileURLWithFileSystemRepresentation: target, isDirectory: false, relativeTo: nil)
+            }
+        }
+
+        func visit(_ file: URL) {
+            guard visited.insert(file.path).inserted,
+                  let values = try? file.resourceValues(forKeys: keys) else { return }
+            if values.isSymbolicLink == true {
+                if let target = resolved(file) { visit(target) }
+            } else if values.isDirectory == true {
+                let contents = try? fm.contentsOfDirectory(at: file, includingPropertiesForKeys: directoryKeys)
+                for child in contents ?? [] { visit(child) }
+            } else if values.isRegularFile == true, let bytes = values.fileSize {
+                total += Int64(bytes)
+            }
+        }
+
+        for root in roots.compactMap(resolved) { visit(root) }
+        return total
     }
 
     private static func applyArcadeNames(to games: inout [Game], platforms: Set<String>, resources: URL, stripExtra: Bool) throws {

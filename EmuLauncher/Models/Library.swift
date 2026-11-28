@@ -58,6 +58,7 @@ struct Catalog: Sendable {
     var systems: [Platform] = []
     var games: [Game] = []
     var byPlatform: [String: [Game]] = [:]
+    var romBytesByPlatform: [String: Int64] = [:]
     var recent: [Game] = []
     var media = URL(filePath: "/")
     var romRoot = URL(filePath: "/")

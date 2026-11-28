@@ -15,11 +15,16 @@ struct ContentView: View {
     private let coverWidthRange = 100.0...215.0
     private let coverWidthStep = 10.0
 
+    private var platform: Platform? {
+        guard case let .platform(id) = shelf else { return nil }
+        return store.catalog.systems.first { $0.id == id }
+    }
+
     private var title: String {
         switch shelf ?? .all {
         case .all: "All Games"
         case .recent: "Recently Played"
-        case let .platform(id): store.catalog.systems.first(where: { $0.id == id })?.name ?? id
+        case let .platform(id): platform?.name ?? id
         }
     }
 
@@ -40,8 +45,11 @@ struct ContentView: View {
                         Button("Choose ES-DE Application…") { store.choose(application: true) }
                     }
                 } else {
+                    let platform = platform
                     GameGrid(title: title, games: visible, media: store.catalog.media, coverWidth: coverWidth,
                              platformCount: shelf == .all && query.isEmpty ? store.catalog.byPlatform.count : nil,
+                             platformArtwork: platform?.artwork,
+                             platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
                              selection: $selection, launch: store.launch)
                         .id(refreshID)
                 }
