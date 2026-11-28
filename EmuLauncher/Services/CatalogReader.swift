@@ -25,6 +25,9 @@ enum CatalogReader {
         library.maxHours = min(24, max(0, Int(settings["MaxPlayTimeTracking"] ?? "") ?? 8))
         library.rules = try FindRules(location: location)
 
+        let userThemes = settingPath("UserThemeDirectory", fallback: location.home.appendingPathComponent("themes").path)
+        let canvasLogos = userThemes.appendingPathComponent("canvas-es-de/_inc/carousel-icons-logo/color")
+        let linearArtwork = location.resources.appendingPathComponent("themes/linear-es-de/system/systemart")
         var systems: [String: Platform] = [:]
         var arcade: Set<String> = []
         for file in location.definitionFiles("es_systems.xml") {
@@ -37,10 +40,12 @@ enum CatalogReader {
                     .replacingOccurrences(of: "%ESPATH%", with: location.application.appendingPathComponent("Contents/MacOS").path), relativeTo: library.romRoot)
                 let ids = (node["platform"] ?? "").lowercased().split { $0.isWhitespace || $0 == "," }
                 if ids.contains("arcade") || ids.contains("neogeo") { arcade.insert(id) } else { arcade.remove(id) }
-                let theme = node["theme"] ?? id
+                let artworkName = (node["theme"] ?? id) + ".webp"
+                let canvasLogo = canvasLogos.appendingPathComponent(artworkName)
+                let artwork = fm.fileExists(atPath: canvasLogo.path) ? canvasLogo : linearArtwork.appendingPathComponent(artworkName)
                 systems[id] = Platform(id: id, name: node["fullname"] ?? id, directory: directory,
                     gamelist: location.home.appendingPathComponent("gamelists/\(id)/gamelist.xml"),
-                    artwork: location.resources.appendingPathComponent("themes/linear-es-de/system/systemart/\(theme).webp"),
+                    artwork: artwork,
                     extensions: Set((node["extension"] ?? "").split(whereSeparator: \.isWhitespace).map { $0.lowercased() }),
                     commands: node.children.filter { $0.name == "command" }.map {
                         EmulatorCommand(label: $0.attributes["label"] ?? "Default", template: $0.text)
