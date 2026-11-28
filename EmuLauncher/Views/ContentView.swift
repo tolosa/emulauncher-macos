@@ -8,8 +8,12 @@ struct ContentView: View {
     @AppStorage("showInspector") private var showInspector = true
     @AppStorage("coverWidth") private var coverWidth = 145.0
     @State private var query = ""
+    @State private var searchFocusRequest = 0
     @State private var visible: [Game] = []
     @State private var refreshID = 0
+
+    private let coverWidthRange = 100.0...215.0
+    private let coverWidthStep = 10.0
 
     private var title: String {
         switch shelf ?? .all {
@@ -54,19 +58,60 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 850, minHeight: 530)
-        .searchable(text: $query, placement: .toolbar, prompt: "Search games")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.grid.3x3.fill").font(.caption)
-                    Slider(value: $coverWidth, in: 100...215).frame(width: 78).controlSize(.small)
-                }.padding(.horizontal, 5).help("Cover size")
+                HStack(spacing: 4) {
+                    Button {
+                        coverWidth = max(coverWidthRange.lowerBound, coverWidth - coverWidthStep)
+                    } label: {
+                        Label("Decrease Cover Size", systemImage: "minus")
+                            .font(.caption)
+                            .frame(width: 18, height: 24)
+                            .contentShape(.rect)
+                    }
+                    .disabled(coverWidth <= coverWidthRange.lowerBound)
+                    .help("Decrease Cover Size")
+
+                    Slider(value: $coverWidth, in: coverWidthRange)
+                        .frame(width: 78)
+                        .controlSize(.small)
+                        .accessibilityLabel("Cover size")
+                        .help("Cover size")
+
+                    Button {
+                        coverWidth = min(coverWidthRange.upperBound, coverWidth + coverWidthStep)
+                    } label: {
+                        Label("Increase Cover Size", systemImage: "plus")
+                            .font(.caption)
+                            .frame(width: 18, height: 24)
+                            .contentShape(.rect)
+                    }
+                    .disabled(coverWidth >= coverWidthRange.upperBound)
+                    .help("Increase Cover Size")
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .padding(.horizontal, 5)
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Game Information", systemImage: "sidebar.right") { showInspector.toggle() }
-                    .keyboardShortcut("i", modifiers: [.command, .option])
+                Button { showInspector.toggle() } label: {
+                    Label("Game Information", systemImage: "sidebar.right")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 18))
+                        .frame(width: 36, height: 36)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .keyboardShortcut("i", modifiers: [.command, .option])
+            }
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .primaryAction) {
+                ToolbarSearchField(text: $query, focusRequest: searchFocusRequest)
+                    .frame(width: 180, height: 36)
             }
         }
+        .focusedSceneValue(\.focusLibrarySearch, { searchFocusRequest += 1 })
         .safeAreaInset(edge: .bottom) {
             if store.pending != nil && !store.saving {
                 HStack {
@@ -94,6 +139,50 @@ struct ContentView: View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         visible = term.isEmpty ? games : games.filter { $0.name.localizedStandardContains(term) }
         if !visible.contains(where: { $0.id == selection }) { selection = visible.first?.id }
+    }
+}
+
+private struct ToolbarSearchField: NSViewRepresentable {
+    @Binding var text: String
+    var focusRequest: Int
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text, focusRequest: focusRequest)
+    }
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.placeholderString = "Search"
+        field.setAccessibilityLabel("Search")
+        field.controlSize = .large
+        field.sendsSearchStringImmediately = true
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.searchChanged(_:))
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            field.window?.makeFirstResponder(field)
+        }
+    }
+
+    final class Coordinator: NSObject {
+        let text: Binding<String>
+        var focusRequest: Int
+
+        init(text: Binding<String>, focusRequest: Int) {
+            self.text = text
+            self.focusRequest = focusRequest
+        }
+
+        @objc func searchChanged(_ field: NSSearchField) {
+            text.wrappedValue = field.stringValue
+        }
     }
 }
 

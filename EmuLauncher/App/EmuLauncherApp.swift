@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension FocusedValues {
+    @Entry var focusLibrarySearch: (() -> Void)?
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var library: LibraryStore?
@@ -42,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct EmuLauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = LibraryStore()
+    @FocusedValue(\.focusLibrarySearch) private var focusLibrarySearch
 
     var body: some Scene {
         Window("EmuLauncher", id: "library") {
@@ -53,6 +58,11 @@ struct EmuLauncherApp: App {
         .defaultSize(width: 1370, height: 850)
         .commands {
             SidebarCommands()
+            CommandGroup(after: .pasteboard) {
+                Button("Search Games") { focusLibrarySearch?() }
+                    .keyboardShortcut("f")
+                    .disabled(focusLibrarySearch == nil)
+            }
             CommandGroup(after: .newItem) {
                 Button("Reload Library") { Task { await store.reload() } }
                     .keyboardShortcut("r").disabled(store.busy)
