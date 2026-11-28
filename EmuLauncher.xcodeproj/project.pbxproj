@@ -1,0 +1,339 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		EA0000000000000000000001 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = EA0000000000000000000002 /* AppIcon.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EA0000000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EA0000000000000000000010 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EA0000000000000000000011;
+			remoteInfo = EmuLauncher;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		EA0000000000000000000002 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		EA0000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		EA0000000000000000000005 /* EmuLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EmuLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA0000000000000000000006 /* EmuLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EmuLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA0000000000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		EA0000000000000000000008 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.module-map; path = module.modulemap; sourceTree = "<group>"; };
+		EA0000000000000000000009 /* shim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shim.h; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		EA0000000000000000000013 /* EmuLauncher */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = EmuLauncher;
+			path = Sources/EmuLauncher;
+			sourceTree = "<group>";
+		};
+		EA0000000000000000000014 /* EmuLauncherTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = EmuLauncherTests;
+			path = Tests/EmuLauncherTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EA0000000000000000000020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EA0000000000000000000021 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EA0000000000000000000015 = {
+			isa = PBXGroup;
+			children = (
+				EA0000000000000000000013 /* EmuLauncher */,
+				EA0000000000000000000014 /* EmuLauncherTests */,
+				EA0000000000000000000016 /* CExpat */,
+				EA0000000000000000000017 /* Support */,
+				EA0000000000000000000007 /* README.md */,
+				EA0000000000000000000018 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EA0000000000000000000016 /* CExpat */ = {
+			isa = PBXGroup;
+			children = (
+				EA0000000000000000000008 /* module.modulemap */,
+				EA0000000000000000000009 /* shim.h */,
+			);
+			name = CExpat;
+			path = Sources/CExpat;
+			sourceTree = "<group>";
+		};
+		EA0000000000000000000017 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				EA0000000000000000000002 /* AppIcon.icns */,
+				EA0000000000000000000004 /* Info.plist */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		EA0000000000000000000018 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				EA0000000000000000000005 /* EmuLauncher.app */,
+				EA0000000000000000000006 /* EmuLauncherTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EA0000000000000000000011 /* EmuLauncher */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA0000000000000000000031 /* Build configuration list for PBXNativeTarget "EmuLauncher" */;
+			buildPhases = (
+				EA0000000000000000000022 /* Sources */,
+				EA0000000000000000000020 /* Frameworks */,
+				EA0000000000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				EA0000000000000000000013 /* EmuLauncher */,
+			);
+			name = EmuLauncher;
+			productName = EmuLauncher;
+			productReference = EA0000000000000000000005 /* EmuLauncher.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EA0000000000000000000012 /* EmuLauncherTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA0000000000000000000032 /* Build configuration list for PBXNativeTarget "EmuLauncherTests" */;
+			buildPhases = (
+				EA0000000000000000000023 /* Sources */,
+				EA0000000000000000000021 /* Frameworks */,
+				EA0000000000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				EA0000000000000000000026 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				EA0000000000000000000014 /* EmuLauncherTests */,
+			);
+			name = EmuLauncherTests;
+			productName = EmuLauncherTests;
+			productReference = EA0000000000000000000006 /* EmuLauncherTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EA0000000000000000000010 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					EA0000000000000000000012 = {
+						TestTargetID = EA0000000000000000000011;
+					};
+				};
+			};
+			buildConfigurationList = EA0000000000000000000030 /* Build configuration list for PBXProject "EmuLauncher" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EA0000000000000000000015;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EA0000000000000000000018 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EA0000000000000000000011 /* EmuLauncher */,
+				EA0000000000000000000012 /* EmuLauncherTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EA0000000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EA0000000000000000000001 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EA0000000000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		EA0000000000000000000022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EA0000000000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		EA0000000000000000000026 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EA0000000000000000000011 /* EmuLauncher */;
+			targetProxy = EA0000000000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		EA0000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/Sources/CExpat";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		EA0000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(inherited) $(SRCROOT)/Sources/CExpat";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		EA0000000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Support/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		EA0000000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Support/Info.plist;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		EA0000000000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EmuLauncher.app/Contents/MacOS/EmuLauncher";
+			};
+			name = Debug;
+		};
+		EA0000000000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.emulauncher.mac.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EmuLauncher.app/Contents/MacOS/EmuLauncher";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		EA0000000000000000000030 /* Build configuration list for PBXProject "EmuLauncher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EA0000000000000000000040 /* Debug */,
+				EA0000000000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EA0000000000000000000031 /* Build configuration list for PBXNativeTarget "EmuLauncher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EA0000000000000000000042 /* Debug */,
+				EA0000000000000000000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EA0000000000000000000032 /* Build configuration list for PBXNativeTarget "EmuLauncherTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EA0000000000000000000044 /* Debug */,
+				EA0000000000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EA0000000000000000000010 /* Project object */;
+}

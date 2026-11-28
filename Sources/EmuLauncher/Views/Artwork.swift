@@ -1,0 +1,74 @@
+import SwiftUI
+import ImageIO
+
+struct ArtRequest: Hashable, Sendable {
+    let bases: [URL]
+    let pixels: Int
+    var hasExtension = false
+
+    static func game(_ game: Game, media: URL, kinds: [String], pixels: Int) -> Self {
+        let system = media.appendingPathComponent(game.id.system, isDirectory: true)
+        return Self(bases: kinds.map { system.appendingPathComponent($0).appendingPathComponent(game.mediaPath) }, pixels: pixels)
+    }
+    static func platform(_ url: URL) -> Self { Self(bases: [url], pixels: 72, hasExtension: true) }
+}
+
+private actor ThumbnailCache {
+    static let shared = ThumbnailCache()
+    private let cache = NSCache<NSString, Entry>()
+    private final class Entry { let image: CGImage?; init(_ image: CGImage?) { self.image = image } }
+
+    init() { cache.totalCostLimit = 48 * 1024 * 1024; cache.countLimit = 800 }
+
+    func image(_ request: ArtRequest) -> CGImage? {
+        let key = (String(request.pixels) + "\n" + request.bases.map(\.path).joined(separator: "\n")) as NSString
+        if let cached = cache.object(forKey: key) { return cached.image }
+        for base in request.bases {
+            let urls = request.hasExtension ? [base] : ["png", "jpg", "jpeg", "webp"].map { base.appendingPathExtension($0) }
+            for file in urls {
+                guard !Task.isCancelled else { return nil }
+                guard FileManager.default.fileExists(atPath: file.path),
+                      let source = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+                      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true,
+                        kCGImageSourceThumbnailMaxPixelSize: request.pixels
+                      ] as CFDictionary) else { continue }
+                cache.setObject(Entry(image), forKey: key, cost: image.bytesPerRow * image.height)
+                return image
+            }
+        }
+        if !Task.isCancelled { cache.setObject(Entry(nil), forKey: key) }
+        return nil
+    }
+
+    func clear() { cache.removeAllObjects() }
+}
+
+struct Artwork: View {
+    let request: ArtRequest
+    var mode: ContentMode = .fit
+    var fallback = "gamecontroller"
+    @State private var image: CGImage?
+
+    static func clearCache() async { await ThumbnailCache.shared.clear() }
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: mode)
+            } else {
+                Image(systemName: fallback).font(.system(size: request.hasExtension ? 13 : 30, weight: .light))
+                    .foregroundStyle(.secondary.opacity(0.6))
+            }
+        }
+        .onDisappear { image = nil }
+        .task(id: request) {
+            image = nil
+            let loaded = await ThumbnailCache.shared.image(request)
+            if !Task.isCancelled { image = loaded }
+        }
+    }
+}
+

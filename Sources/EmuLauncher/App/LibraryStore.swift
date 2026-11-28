@@ -1,0 +1,112 @@
+import AppKit
+import Observation
+
+@MainActor @Observable
+final class LibraryStore {
+    var catalog = Catalog()
+    var loading = false
+    var errorMessage: String?
+    var activeGame: Game.ID?
+    var pending: FinishedSession?
+    var saving = false
+    private var process: Process?
+    private var initialized = false
+    private(set) var revision = 0
+    private(set) var location: Location
+
+    init(location source: Location? = nil) {
+        if let source { location = source; return }
+        let defaults = UserDefaults.standard
+        let home = defaults.string(forKey: "dataFolder") ?? NSHomeDirectory() + "/ES-DE"
+        let app = defaults.string(forKey: "esApplication") ??
+            ["/Applications/ES-DE.app", NSHomeDirectory() + "/Applications/ES-DE.app"].first { FileManager.default.fileExists(atPath: $0) } ?? "/Applications/ES-DE.app"
+        location = Location(home: URL(fileURLWithPath: home), application: URL(fileURLWithPath: app))
+    }
+
+    func start() async {
+        guard !initialized else { return }
+        initialized = true
+        await reload()
+    }
+
+    func reload() async {
+        guard !loading, activeGame == nil, pending == nil else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            let source = location
+            let next = try await Task.detached(priority: .userInitiated) { try CatalogReader.load(source) }.value
+            await Artwork.clearCache()
+            catalog = next
+            revision += 1
+            if !next.issues.isEmpty { errorMessage = next.issues.joined(separator: "\n\n") }
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func choose(application: Bool) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = !application
+        panel.canChooseFiles = application
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        panel.message = application ? "Choose ES-DE.app" : "Choose your ES-DE data folder"
+        if application { panel.allowedContentTypes = [.applicationBundle] }
+        let finish: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard let self, response == .OK, let url = panel.url else { return }
+            UserDefaults.standard.set(url.path, forKey: application ? "esApplication" : "dataFolder")
+            self.location = Location(home: application ? self.location.home : url,
+                                     application: application ? url : self.location.application)
+            self.catalog = Catalog()
+            Task { await self.reload() }
+        }
+        if let window = NSApp.keyWindow { panel.beginSheetModal(for: window, completionHandler: finish) }
+        else { panel.begin(completionHandler: finish) }
+    }
+
+    var busy: Bool { loading || activeGame != nil || pending != nil }
+
+    func launch(_ game: Game) {
+        guard !busy, let system = catalog.systems.first(where: { $0.id == game.id.system }) else { return }
+        do {
+            let plan = try LaunchResolver.plan(game, system: system, catalog: catalog, location: location)
+            let child = plan.process()
+            let start = ContinuousClock.now
+            let limit = catalog.maxHours
+            child.terminationHandler = { [weak self] child in
+                let elapsed = Int(start.duration(to: .now).components.seconds)
+                let end = Date()
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.process = nil
+                    self.activeGame = nil
+                    if child.terminationStatus != 0 && elapsed < 5 {
+                        self.errorMessage = "\(system.command(for: game, perGame: self.catalog.perGame)?.label ?? "The emulator") exited with status \(child.terminationStatus) before the session started."
+                        return
+                    }
+                    self.pending = FinishedSession(game: game, platform: system, ended: end, seconds: elapsed, maxHours: limit)
+                    await self.savePending()
+                }
+            }
+            try child.run()
+            process = child
+            activeGame = game.id
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func savePending() async {
+        guard let session = pending, !saving else { return }
+        saving = true
+        defer { saving = false }
+        do {
+            let values = try await Task.detached { try PlayHistory.save(session) }.value
+            if let index = catalog.games.firstIndex(where: { $0.id == session.game.id }) {
+                catalog.games[index].listed = true
+                catalog.games[index].fields.merge(values) { _, new in new }
+                catalog.index()
+                revision += 1
+            }
+            pending = nil
+        } catch { errorMessage = "Couldn’t save the session for \(session.game.name).\n\n\(error.localizedDescription)" }
+    }
+}
+

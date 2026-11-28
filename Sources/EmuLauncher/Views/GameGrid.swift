@@ -1,0 +1,93 @@
+import SwiftUI
+
+struct GameGrid: View {
+    let title: String
+    let games: [Game]
+    let media: URL
+    let coverWidth: CGFloat
+    let platformCount: Int?
+    @Binding var selection: Game.ID?
+    let launch: (Game) -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
+                            HStack(spacing: 7) {
+                                Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
+                                if let count = platformCount, count > 0 {
+                                    Text("·")
+                                    Text("\(count) \(count == 1 ? "platform" : "platforms")")
+                                }
+                            }.font(.callout).foregroundStyle(.secondary)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                        if games.isEmpty {
+                            ContentUnavailableView(title == "Recently Played" ? "No recent sessions" : "No games here",
+                                systemImage: title == "Recently Played" ? "clock" : "gamecontroller",
+                                description: Text(title == "Recently Played" ? "Played games appear here after a session." : "No games match this view."))
+                                .frame(minHeight: 280)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18)], alignment: .leading, spacing: 20) {
+                                ForEach(games) { game in
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Color(white: 0.105)
+                                            .aspectRatio(0.76, contentMode: .fit)
+                                            .overlay {
+                                                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448))
+                                            }
+                                            .clipShape(.rect(cornerRadius: 7))
+                                            .overlay {
+                                                RoundedRectangle(cornerRadius: 7)
+                                                    .strokeBorder(selection == game.id ? Color.libraryAccent : .white.opacity(0.11),
+                                                                  lineWidth: selection == game.id ? 2.5 : 1)
+                                            }
+                                        Text(game.name).font(.system(size: 13, weight: .medium))
+                                            .foregroundStyle(selection == game.id ? Color.libraryAccent : .primary)
+                                            .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                                    }
+                                    .contentShape(Rectangle()).help(game.name)
+                                    .onTapGesture(count: 2) { selection = game.id; launch(game) }
+                                    .onTapGesture { selection = game.id; focused = true }
+                                    .contextMenu { Button("Launch Game") { selection = game.id; launch(game) } }
+                                    .id(game.id)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 26).padding(.top, 12).padding(.bottom, 26)
+                }
+                .focusable().focused($focused).focusEffectDisabled()
+                .onKeyPress(.return) {
+                    guard let game = games.first(where: { $0.id == selection }) else { return .ignored }
+                    launch(game)
+                    return .handled
+                }
+                .onMoveCommand { direction in
+                    guard !games.isEmpty else { return }
+                    let columns = max(1, Int((geometry.size.width - 52 + 18) / (coverWidth + 18)))
+                    let index = games.firstIndex(where: { $0.id == selection }) ?? 0
+                    let step: Int
+                    switch direction {
+                    case .left: step = -1
+                    case .right: step = 1
+                    case .up: step = -columns
+                    case .down: step = columns
+                    @unknown default: return
+                    }
+                    let next = games[min(games.count - 1, max(0, index + step))]
+                    selection = next.id
+                    scroll.scrollTo(next.id)
+                }
+            }
+        }
+    }
+}
+
+extension Color {
+    static let libraryAccent = Color(red: 0.72, green: 0.67, blue: 1)
+}
+
