@@ -46,7 +46,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct EmuLauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = LibraryStore()
-    @FocusedValue(\.focusLibrarySearch) private var focusLibrarySearch
 
     var body: some Scene {
         Window("EmuLauncher", id: "library") {
@@ -58,11 +57,7 @@ struct EmuLauncherApp: App {
         .defaultSize(width: 1370, height: 850)
         .commands {
             SidebarCommands()
-            CommandGroup(after: .pasteboard) {
-                Button("Search Games") { focusLibrarySearch?() }
-                    .keyboardShortcut("f")
-                    .disabled(focusLibrarySearch == nil)
-            }
+            LibrarySearchCommands()
             CommandGroup(after: .newItem) {
                 Button("Reload Library") { Task { await store.reload() } }
                     .keyboardShortcut("r").disabled(store.busy)
@@ -70,6 +65,18 @@ struct EmuLauncherApp: App {
                 Button("Choose ES-DE Data Folder…") { store.choose(application: false) }.disabled(store.busy)
                 Button("Choose ES-DE Application…") { store.choose(application: true) }.disabled(store.busy)
             }
+        }
+    }
+}
+
+private struct LibrarySearchCommands: Commands {
+    @FocusedValue(\.focusLibrarySearch) private var focusLibrarySearch
+
+    var body: some Commands {
+        CommandGroup(after: .pasteboard) {
+            Button("Search Games") { focusLibrarySearch?() }
+                .keyboardShortcut("f")
+                .disabled(focusLibrarySearch == nil)
         }
     }
 }
