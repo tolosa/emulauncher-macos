@@ -14,13 +14,24 @@ struct ArtRequest: Hashable, Sendable {
 }
 
 private actor ThumbnailCache {
-    static let shared = ThumbnailCache()
+    private static let workers = (0..<3).map { _ in ThumbnailCache() }
     private let cache = NSCache<NSString, Entry>()
     private final class Entry { let image: CGImage?; init(_ image: CGImage?) { self.image = image } }
 
     init() { cache.totalCostLimit = 48 * 1024 * 1024; cache.countLimit = 800 }
 
-    func image(_ request: ArtRequest) -> CGImage? {
+    static func load(_ request: ArtRequest) async -> CGImage? {
+        // Route identical requests to the same worker while unrelated artwork decodes in parallel.
+        let index = Int(request.hashValue.magnitude % UInt(workers.count))
+        return await workers[index].image(request)
+    }
+
+    static func clearAll() async {
+        for worker in workers { await worker.clear() }
+    }
+
+    private func image(_ request: ArtRequest) -> CGImage? {
+        guard !Task.isCancelled else { return nil }
         let key = (String(request.pixels) + "\n" + request.bases.map(\.path).joined(separator: "\n")) as NSString
         if let cached = cache.object(forKey: key) { return cached.image }
         for base in request.bases {
@@ -43,7 +54,7 @@ private actor ThumbnailCache {
         return nil
     }
 
-    func clear() { cache.removeAllObjects() }
+    private func clear() { cache.removeAllObjects() }
 }
 
 struct Artwork: View {
@@ -53,7 +64,7 @@ struct Artwork: View {
     var fallbackSize: CGFloat?
     @State private var image: CGImage?
 
-    static func clearCache() async { await ThumbnailCache.shared.clear() }
+    static func clearCache() async { await ThumbnailCache.clearAll() }
 
     var body: some View {
         ZStack {
@@ -67,7 +78,7 @@ struct Artwork: View {
         .onDisappear { image = nil }
         .task(id: request) {
             image = nil
-            let loaded = await ThumbnailCache.shared.image(request)
+            let loaded = await ThumbnailCache.load(request)
             if !Task.isCancelled { image = loaded }
         }
     }

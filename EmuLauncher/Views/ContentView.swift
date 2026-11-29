@@ -8,9 +8,9 @@ struct ContentView: View {
     @AppStorage("showInspector") private var showInspector = true
     @AppStorage("coverWidth") private var coverWidth = 145.0
     @State private var query = ""
+    @State private var searchTerm = ""
     @State private var searchFocusRequest = 0
     @State private var visible: [Game] = []
-    @State private var refreshID = 0
 
     private let coverWidthRange = 100.0...215.0
     private let coverWidthStep = 10.0
@@ -29,6 +29,7 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let requestedTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
         NavigationSplitView(columnVisibility: $columnVisibility) {
             Sidebar(catalog: store.catalog, shelf: $shelf)
         } detail: {
@@ -47,11 +48,12 @@ struct ContentView: View {
                 } else {
                     let platform = platform
                     GameGrid(title: title, games: visible, media: store.catalog.media, coverWidth: coverWidth,
-                             platformCount: shelf == .all && query.isEmpty ? store.catalog.byPlatform.count : nil,
+                             platformCount: shelf == .all && searchTerm.isEmpty ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
-                             selection: $selection, launch: store.launch)
-                        .id(refreshID)
+                             searchTerm: searchTerm, selection: $selection, launch: store.launch)
+                        .id(shelf ?? .all)
+                        .id(store.reloadID)
                 }
             }
             .inspector(isPresented: $showInspector) {
@@ -135,17 +137,20 @@ struct ContentView: View {
             if case let .platform(id) = shelf, store.catalog.byPlatform[id] == nil {
                 shelf = .all
             }
-            refreshID += 1
             updateGames()
         }
-        .onChange(of: shelf) { refreshID += 1; updateGames() }
-        .onChange(of: query) { refreshID += 1; updateGames() }
+        .onChange(of: shelf) { updateGames() }
+        .task(id: requestedTerm) {
+            if !requestedTerm.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
+            guard !Task.isCancelled, searchTerm != requestedTerm else { return }
+            searchTerm = requestedTerm
+            updateGames()
+        }
     }
 
     private func updateGames() {
         let games = store.catalog.shelf(shelf ?? .all)
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        visible = term.isEmpty ? games : games.filter { $0.name.localizedStandardContains(term) }
+        visible = searchTerm.isEmpty ? games : games.filter { $0.name.localizedStandardContains(searchTerm) }
         if !visible.contains(where: { $0.id == selection }) { selection = visible.first?.id }
     }
 }

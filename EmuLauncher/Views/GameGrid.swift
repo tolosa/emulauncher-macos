@@ -8,6 +8,7 @@ struct GameGrid: View {
     let platformCount: Int?
     let platformArtwork: URL?
     let platformROMBytes: Int64?
+    let searchTerm: String
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
     @FocusState private var focused: Bool
@@ -17,7 +18,7 @@ struct GameGrid: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        header
+                        header.padding(.top, 12).id("library-header")
                         if games.isEmpty {
                             ContentUnavailableView(title == "Recently Played" ? "No recent sessions" : "No games here",
                                 systemImage: title == "Recently Played" ? "clock" : "gamecontroller",
@@ -51,8 +52,9 @@ struct GameGrid: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 26).padding(.top, 12).padding(.bottom, 26)
+                    .padding(.horizontal, 26).padding(.bottom, 26)
                 }
+                .onChange(of: searchTerm) { scroll.scrollTo("library-header", anchor: .top) }
                 .focusable().focused($focused).focusEffectDisabled()
                 .onKeyPress(.return) {
                     guard let game = games.first(where: { $0.id == selection }) else { return .ignored }

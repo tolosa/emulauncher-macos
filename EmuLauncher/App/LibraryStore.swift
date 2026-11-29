@@ -12,6 +12,7 @@ final class LibraryStore {
     private var process: Process?
     private var initialized = false
     private(set) var revision = 0
+    private(set) var reloadID = 0
     private(set) var location: Location
 
     init(location source: Location? = nil) {
@@ -38,6 +39,7 @@ final class LibraryStore {
             let next = try await Task.detached(priority: .userInitiated) { try CatalogReader.load(source) }.value
             await Artwork.clearCache()
             catalog = next
+            reloadID += 1
             revision += 1
             if !next.issues.isEmpty { errorMessage = next.issues.joined(separator: "\n\n") }
         } catch { errorMessage = error.localizedDescription }
