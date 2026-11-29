@@ -15,7 +15,7 @@ esac
 derived_data="$PWD/DerivedData"
 xcodebuild -project EmuLauncher.xcodeproj -scheme EmuLauncher \
     -configuration "$configuration" -destination "platform=macOS,arch=$(uname -m)" \
-    -derivedDataPath "$derived_data" build
+    -derivedDataPath "$derived_data" EMULAUNCHER_INSTALL_IN_APPLICATIONS=NO build
 
 if [[ "$mode" != --build ]] && pgrep -x EmuLauncher >/dev/null 2>&1; then
     osascript -e 'tell application id "dev.emulauncher.mac" to quit'
