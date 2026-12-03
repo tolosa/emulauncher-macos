@@ -55,7 +55,8 @@ struct ContentView: View {
                              platformCount: shelf == .all && searchTerm.isEmpty && !showingFavorites ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
-                             searchTerm: searchTerm, favoritesOnly: showingFavorites, selection: $selection, launch: store.launch)
+                             searchTerm: searchTerm, favoritesOnly: showingFavorites, selection: $selection, launch: store.launch,
+                             canToggleFavorite: store.canToggleFavorite, toggleFavorite: store.toggleFavorite)
                         .id(shelf ?? .all)
                         .id(store.reloadID)
                 }

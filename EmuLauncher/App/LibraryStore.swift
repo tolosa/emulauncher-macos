@@ -67,9 +67,10 @@ final class LibraryStore {
     }
 
     var busy: Bool { loading || activeGame != nil || pending != nil || savingFavorite }
+    var canToggleFavorite: Bool { !loading && !savingFavorite }
 
     func toggleFavorite(_ id: Game.ID) async {
-        guard !loading, !savingFavorite,
+        guard canToggleFavorite,
               let game = catalog.games.first(where: { $0.id == id }),
               let platform = catalog.systems.first(where: { $0.id == id.system }) else { return }
         savingFavorite = true

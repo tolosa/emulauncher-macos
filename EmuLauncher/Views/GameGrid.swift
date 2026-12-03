@@ -12,6 +12,8 @@ struct GameGrid: View {
     let favoritesOnly: Bool
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
+    let canToggleFavorite: Bool
+    let toggleFavorite: (Game.ID) async -> Void
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -50,7 +52,13 @@ struct GameGrid: View {
                                     .contentShape(Rectangle()).help(game.name)
                                     .onTapGesture(count: 2) { selection = game.id; launch(game) }
                                     .onTapGesture { selection = game.id; focused = true }
-                                    .contextMenu { Button("Launch Game") { selection = game.id; launch(game) } }
+                                    .contextMenu {
+                                        Button("Launch") { selection = game.id; launch(game) }
+                                        Button(game.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
+                                            Task { await toggleFavorite(game.id) }
+                                        }
+                                        .disabled(!canToggleFavorite)
+                                    }
                                     .id(game.id)
                                 }
                             }

@@ -80,20 +80,25 @@ struct GameInspector: View {
                     } label: {
                         Label(title, systemImage: game.isFavorite ? "heart.fill" : "heart")
                             .labelStyle(.iconOnly)
+                            .fontWeight(.semibold)
+                            .padding(.horizontal, 6)
                     }
-                    .buttonStyle(.glass)
-                    .disabled(store.loading || store.savingFavorite)
+                    .tint(Color(red: 0.85, green: 0.23, blue: 0.38))
+                    .disabled(!store.canToggleFavorite)
                     .help(title)
 
                     Button {
                         store.launch(game)
                     } label: {
-                        Label(store.activeGame == game.id ? "Playing" : "Launch Game", systemImage: "play.fill")
+                        Label(store.activeGame == game.id ? "Playing" : "Launch", systemImage: "play.fill")
                             .fontWeight(.semibold).frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent).tint(Color(red: 0.43, green: 0.33, blue: 0.76))
-                    .controlSize(.large).disabled(store.busy)
+                    .tint(Color(red: 0.43, green: 0.33, blue: 0.76))
+                    .disabled(store.busy)
                 }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
                 Divider()
                 playHistory
                 Divider()

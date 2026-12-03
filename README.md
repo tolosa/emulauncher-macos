@@ -22,7 +22,7 @@ xcodebuild -project EmuLauncher.xcodeproj -scheme EmuLauncher -destination "plat
 
 The default data folder is `~/ES-DE`. The File menu lets you choose a different data folder or ES-DE application and reload the library. The ROM and media roots come from ES-DE’s settings. The sidebar shows only platforms with games. Search filters the current view.
 
-Single-click a cover to inspect its metadata. Double-click it, press Return in the focused grid, or use **Launch Game** to play. EmuLauncher applies ES-DE’s game-specific emulator choice when enabled, then the system choice, then the first configured command. The corresponding emulator and any required core must be installed.
+Single-click a cover to inspect its metadata. Double-click it, press Return in the focused grid, or use **Launch** to play. EmuLauncher applies ES-DE’s game-specific emulator choice when enabled, then the system choice, then the first configured command. The corresponding emulator and any required core must be installed.
 
 EmuLauncher times the process it starts. A custom wrapper should wait for its emulator to exit for accurate timing. Closing the library window keeps tracking active. On exit, EmuLauncher merges the session count, total seconds and last-played timestamp into the latest gamelist. An unlisted ROM gets a minimal entry on its first session. The time limit follows ES-DE’s `MaxPlayTimeTracking` setting.
 
