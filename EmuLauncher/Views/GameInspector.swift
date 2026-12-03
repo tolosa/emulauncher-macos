@@ -17,13 +17,12 @@ struct GameInspector: View {
         "nomultiscrape": ("Exclude from multi-scrape", "arrow.trianglehead.clockwise"),
         "altemulator": ("Game emulator", "switch.2"),
         "scraperid": ("Scraper ID", "tag"),
-        "controller": ("Controller", "gamecontroller"),
-        "favorite": ("Favorite", "heart")
+        "controller": ("Controller", "gamecontroller")
     ]
-    private let compactFields = ["releasedate", "players", "rating", "favorite", "kidgame",
+    private let compactFields = ["releasedate", "players", "rating", "kidgame",
                                  "hidden", "nogamecount", "nomultiscrape"]
     private let credits = ["developer", "publisher"]
-    private let featured = ["name", "genre", "desc", "playcount", "playtime", "lastplayed", "path"]
+    private let featured = ["name", "genre", "desc", "playcount", "playtime", "lastplayed", "path", "favorite"]
     private let fieldColumns = [GridItem(.flexible(), spacing: 10, alignment: .topLeading),
                                 GridItem(.flexible(), alignment: .topLeading)]
 
@@ -74,14 +73,27 @@ struct GameInspector: View {
                         .accessibilityLabel("Genres")
                     }
                 }
-                Button {
-                    store.launch(game)
-                } label: {
-                    Label(store.activeGame == game.id ? "Playing" : "Launch Game", systemImage: "play.fill")
-                        .fontWeight(.semibold).frame(maxWidth: .infinity)
+                HStack(spacing: 8) {
+                    let title = game.isFavorite ? "Remove from Favorites" : "Add to Favorites"
+                    Button {
+                        Task { await store.toggleFavorite(game.id) }
+                    } label: {
+                        Label(title, systemImage: game.isFavorite ? "heart.fill" : "heart")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.glass)
+                    .disabled(store.loading || store.savingFavorite)
+                    .help(title)
+
+                    Button {
+                        store.launch(game)
+                    } label: {
+                        Label(store.activeGame == game.id ? "Playing" : "Launch Game", systemImage: "play.fill")
+                            .fontWeight(.semibold).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent).tint(Color(red: 0.43, green: 0.33, blue: 0.76))
+                    .controlSize(.large).disabled(store.busy)
                 }
-                .buttonStyle(.glassProminent).tint(Color(red: 0.43, green: 0.33, blue: 0.76))
-                .controlSize(.large).disabled(store.busy)
                 Divider()
                 playHistory
                 Divider()

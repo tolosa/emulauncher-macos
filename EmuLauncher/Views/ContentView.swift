@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var query = ""
     @State private var searchTerm = ""
     @State private var searchFocusRequest = 0
+    @State private var favoritesOnly = false
     @State private var visible: [Game] = []
 
     private let coverWidthRange = 100.0...215.0
@@ -24,9 +25,12 @@ struct ContentView: View {
         switch shelf ?? .all {
         case .all: "All Games"
         case .recent: "Recently Played"
+        case .favorites: "Favorites"
         case let .platform(id): platform?.name ?? id
         }
     }
+
+    private var showingFavorites: Bool { favoritesOnly || shelf == .favorites }
 
     var body: some View {
         let requestedTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,10 +52,10 @@ struct ContentView: View {
                 } else {
                     let platform = platform
                     GameGrid(title: title, games: visible, media: store.catalog.media, coverWidth: coverWidth,
-                             platformCount: shelf == .all && searchTerm.isEmpty ? store.catalog.byPlatform.count : nil,
+                             platformCount: shelf == .all && searchTerm.isEmpty && !showingFavorites ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
-                             searchTerm: searchTerm, selection: $selection, launch: store.launch)
+                             searchTerm: searchTerm, favoritesOnly: showingFavorites, selection: $selection, launch: store.launch)
                         .id(shelf ?? .all)
                         .id(store.reloadID)
                 }
@@ -69,6 +73,21 @@ struct ContentView: View {
         }
         .frame(minWidth: 850, minHeight: 530)
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
+                Button { favoritesOnly.toggle() } label: {
+                    Label(title, systemImage: showingFavorites ? "heart.fill" : "heart")
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 18))
+                        .frame(width: 36, height: 36)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .disabled(shelf == .favorites || store.catalog.systems.isEmpty)
+                .help(title)
+            }
+            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .primaryAction) {
                 HStack(spacing: 4) {
                     Button {
@@ -140,6 +159,7 @@ struct ContentView: View {
             updateGames()
         }
         .onChange(of: shelf) { updateGames() }
+        .onChange(of: favoritesOnly) { updateGames() }
         .task(id: requestedTerm) {
             if !requestedTerm.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
             guard !Task.isCancelled, searchTerm != requestedTerm else { return }
@@ -149,7 +169,7 @@ struct ContentView: View {
     }
 
     private func updateGames() {
-        let games = store.catalog.shelf(shelf ?? .all)
+        let games = store.catalog.shelf(shelf ?? .all, favoritesOnly: favoritesOnly)
         visible = searchTerm.isEmpty ? games : games.filter { $0.name.localizedStandardContains(searchTerm) }
         if !visible.contains(where: { $0.id == selection }) { selection = visible.first?.id }
     }

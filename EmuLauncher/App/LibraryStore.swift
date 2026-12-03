@@ -9,6 +9,7 @@ final class LibraryStore {
     var activeGame: Game.ID?
     var pending: FinishedSession?
     var saving = false
+    private(set) var savingFavorite = false
     private var process: Process?
     private var initialized = false
     private(set) var revision = 0
@@ -31,7 +32,7 @@ final class LibraryStore {
     }
 
     func reload() async {
-        guard !loading, activeGame == nil, pending == nil else { return }
+        guard !busy else { return }
         loading = true
         defer { loading = false }
         do {
@@ -65,7 +66,22 @@ final class LibraryStore {
         else { panel.begin(completionHandler: finish) }
     }
 
-    var busy: Bool { loading || activeGame != nil || pending != nil }
+    var busy: Bool { loading || activeGame != nil || pending != nil || savingFavorite }
+
+    func toggleFavorite(_ id: Game.ID) async {
+        guard !loading, !savingFavorite,
+              let game = catalog.games.first(where: { $0.id == id }),
+              let platform = catalog.systems.first(where: { $0.id == id.system }) else { return }
+        savingFavorite = true
+        defer { savingFavorite = false }
+        do {
+            let value = String(!game.isFavorite)
+            let fields = try await Task.detached {
+                try GamelistWriter.update(game, platform: platform) { _ in [("favorite", value)] }
+            }.value
+            updateMetadata(fields, for: id)
+        } catch { errorMessage = "Couldn’t update the favorite for \(game.name).\n\n\(error.localizedDescription)" }
+    }
 
     func launch(_ game: Game) {
         guard !busy, let system = catalog.systems.first(where: { $0.id == game.id.system }) else { return }
@@ -101,14 +117,17 @@ final class LibraryStore {
         defer { saving = false }
         do {
             let values = try await Task.detached { try PlayHistory.save(session) }.value
-            if let index = catalog.games.firstIndex(where: { $0.id == session.game.id }) {
-                catalog.games[index].listed = true
-                catalog.games[index].fields.merge(values) { _, new in new }
-                catalog.index()
-                revision += 1
-            }
+            updateMetadata(values, for: session.game.id)
             pending = nil
         } catch { errorMessage = "Couldn’t save the session for \(session.game.name).\n\n\(error.localizedDescription)" }
+    }
+
+    private func updateMetadata(_ fields: [String: String], for id: Game.ID) {
+        guard let index = catalog.games.firstIndex(where: { $0.id == id }) else { return }
+        catalog.games[index].listed = true
+        catalog.games[index].fields.merge(fields) { _, new in new }
+        catalog.index()
+        revision += 1
     }
 }
 

@@ -9,6 +9,7 @@ struct GameGrid: View {
     let platformArtwork: URL?
     let platformROMBytes: Int64?
     let searchTerm: String
+    let favoritesOnly: Bool
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
     @FocusState private var focused: Bool
@@ -19,7 +20,10 @@ struct GameGrid: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         header.padding(.top, 12).id("library-header")
-                        if games.isEmpty {
+                        if games.isEmpty && favoritesOnly {
+                            ContentUnavailableView("No favorites here", systemImage: "heart")
+                                .frame(minHeight: 280)
+                        } else if games.isEmpty {
                             ContentUnavailableView(title == "Recently Played" ? "No recent sessions" : "No games here",
                                 systemImage: title == "Recently Played" ? "clock" : "gamecontroller",
                                 description: Text(title == "Recently Played" ? "Played games appear here after a session." : "No games match this view."))
@@ -55,6 +59,7 @@ struct GameGrid: View {
                     .padding(.horizontal, 26).padding(.bottom, 26)
                 }
                 .onChange(of: searchTerm) { scroll.scrollTo("library-header", anchor: .top) }
+                .onChange(of: favoritesOnly) { scroll.scrollTo("library-header", anchor: .top) }
                 .focusable().focused($focused).focusEffectDisabled()
                 .onKeyPress(.return) {
                     guard let game = games.first(where: { $0.id == selection }) else { return .ignored }

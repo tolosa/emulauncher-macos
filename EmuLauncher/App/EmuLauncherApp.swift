@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let library else { return .terminateNow }
-        if library.saving { return .terminateCancel }
+        if library.saving || library.savingFavorite { return .terminateCancel }
         if library.activeGame != nil {
             let alert = NSAlert()
             alert.messageText = "A game session is running"

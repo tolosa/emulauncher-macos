@@ -107,6 +107,52 @@ private struct Fixture {
     #expect(updated.recent.first?.fields["name"] == nil)
 }
 
+@Test @MainActor func loadsAndClearsESDEFavorites() async throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    let original = try String(contentsOf: f.gamelist, encoding: .utf8)
+        .replacingOccurrences(of: "<playcount>", with: "<favorite>true</favorite><playcount>")
+    try f.write(original, f.gamelist)
+    let store = LibraryStore(location: f.location)
+    await store.start()
+
+    let game = try #require(store.catalog.shelf(.favorites).first)
+    #expect(game.isFavorite)
+    #expect(store.catalog.shelf(.all, favoritesOnly: true).map(\.id) == [game.id])
+    #expect(store.catalog.shelf(.platform("nes"), favoritesOnly: true).map(\.id) == [game.id])
+    #expect(store.catalog.shelf(.recent, favoritesOnly: true).map(\.id) == [game.id])
+
+    await store.toggleFavorite(game.id)
+
+    #expect(store.errorMessage == nil)
+    #expect(store.catalog.shelf(.favorites).isEmpty)
+    #expect(store.catalog.shelf(.recent).first?.isFavorite == false)
+    let expected = original.replacingOccurrences(of: "<favorite>true</favorite>", with: "<favorite>false</favorite>")
+    #expect(try String(contentsOf: f.gamelist, encoding: .utf8) == expected)
+    #expect(try CatalogReader.load(f.location).shelf(.favorites).isEmpty)
+}
+
+@Test @MainActor func favoritingAnUnlistedGameCreatesAnESDEEntry() async throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    try FileManager.default.removeItem(at: f.gamelist)
+    let store = LibraryStore(location: f.location)
+    await store.start()
+    let game = try #require(store.catalog.games.first { $0.id.path == f.title })
+    #expect(!game.listed)
+    #expect(!game.isFavorite)
+
+    await store.toggleFavorite(game.id)
+
+    #expect(store.errorMessage == nil)
+    #expect(store.catalog.shelf(.favorites).map(\.id) == [game.id])
+    let reloaded = try CatalogReader.load(f.location)
+    let favorite = try #require(reloaded.shelf(.favorites).first)
+    #expect(reloaded.issues.isEmpty)
+    #expect(favorite.id == game.id)
+    #expect(favorite.fields == ["path": "./" + f.title, "favorite": "true"])
+}
+
 @Test func followsLinkedROMsSkipsExcludedDirectoriesAndCycles() throws {
     let f = try Fixture()
     defer { f.cleanup() }

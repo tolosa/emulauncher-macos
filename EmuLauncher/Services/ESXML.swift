@@ -8,7 +8,7 @@ struct LibraryError: LocalizedError {
 }
 
 // ES-DE settings and older gamelists can have multiple top-level elements.
-// Expat gives us byte offsets so a stats update never reserializes other metadata.
+// Expat gives us byte offsets for targeted gamelist edits.
 final class Element {
     let name: String
     var attributes: [String: String] = [:]

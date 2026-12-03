@@ -9,6 +9,7 @@ struct Sidebar: View {
             Section {
                 Label("All Games", systemImage: "square.grid.2x2").tag(Shelf.all)
                 Label("Recently Played", systemImage: "clock.arrow.circlepath").tag(Shelf.recent)
+                Label("Favorites", systemImage: "heart").tag(Shelf.favorites)
             }
             Section("Platforms") {
                 ForEach(catalog.platformsWithGames) { system in

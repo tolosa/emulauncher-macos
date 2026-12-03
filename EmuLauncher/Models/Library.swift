@@ -35,10 +35,11 @@ struct Game: Identifiable, Sendable {
     var listed: Bool
     var fields: [String: String]
     var lastPlayed: String { fields["lastplayed"] ?? "" }
+    var isFavorite: Bool { fields["favorite"] == "true" }
 }
 
 enum Shelf: Hashable {
-    case all, recent, platform(String)
+    case all, recent, favorites, platform(String)
 }
 
 struct Location: Sendable {
@@ -83,12 +84,13 @@ struct Catalog: Sendable {
             .sorted { $0.lastPlayed > $1.lastPlayed }.prefix(100))
     }
 
-    func shelf(_ shelf: Shelf) -> [Game] {
-        switch shelf {
-        case .all: games
+    func shelf(_ shelf: Shelf, favoritesOnly: Bool = false) -> [Game] {
+        let games = switch shelf {
+        case .all, .favorites: self.games
         case .recent: recent
         case .platform(let id): byPlatform[id] ?? []
         }
+        return shelf == .favorites || favoritesOnly ? games.filter(\.isFavorite) : games
     }
 }
 
