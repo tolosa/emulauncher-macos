@@ -104,6 +104,7 @@ struct ContentView: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
                     .help(title)
+                    .padding(.trailing, 5)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
