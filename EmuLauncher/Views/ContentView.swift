@@ -61,86 +61,38 @@ struct ContentView: View {
                         .id(store.reloadID)
                 }
             }
-            .inspector(isPresented: $showInspector) {
-                Group {
-                    if let id = selection, let game = visible.first(where: { $0.id == id }),
-                       let platform = store.catalog.systems.first(where: { $0.id == id.system }) {
-                        GameInspector(game: game, platform: platform, store: store)
-                    } else {
-                        ContentUnavailableView("Select a game", systemImage: "sidebar.right")
+            .toolbar { gamesToolbar }
+        }
+        .inspector(isPresented: $showInspector) {
+            Group {
+                if let id = selection, let game = visible.first(where: { $0.id == id }),
+                   let platform = store.catalog.systems.first(where: { $0.id == id.system }) {
+                    GameInspector(game: game, platform: platform, store: store)
+                } else {
+                    ContentUnavailableView("Select a game", systemImage: "sidebar.right")
+                }
+            }
+            .inspectorColumnWidth(min: 240, ideal: 292, max: 380)
+            .toolbar {
+                ToolbarSpacer(.flexible)
+                ToolbarItem {
+                    let title = showInspector ? "Hide Game Details" : "Show Game Details"
+                    Button { showInspector.toggle() } label: {
+                        Label(title, systemImage: "sidebar.right")
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 18))
+                            .frame(width: 36, height: 36)
+                            .contentShape(.circle)
                     }
-                }.inspectorColumnWidth(min: 240, ideal: 292, max: 380)
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+                    .help(title)
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .frame(minWidth: 850, minHeight: 530)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
-                Button { favoritesOnly.toggle() } label: {
-                    Label(title, systemImage: showingFavorites ? "heart.fill" : "heart")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 18))
-                        .frame(width: 36, height: 36)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .disabled(shelf == .favorites || store.catalog.systems.isEmpty)
-                .help(title)
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .primaryAction) {
-                HStack(spacing: 4) {
-                    Button {
-                        coverWidth = max(coverWidthRange.lowerBound, coverWidth - coverWidthStep)
-                    } label: {
-                        Label("Decrease Cover Size", systemImage: "minus")
-                            .font(.caption)
-                            .frame(width: 18, height: 24)
-                            .contentShape(.rect)
-                    }
-                    .disabled(coverWidth <= coverWidthRange.lowerBound)
-                    .help("Decrease Cover Size")
-
-                    Slider(value: $coverWidth, in: coverWidthRange)
-                        .frame(width: 78)
-                        .controlSize(.small)
-                        .accessibilityLabel("Cover size")
-                        .help("Cover size")
-
-                    Button {
-                        coverWidth = min(coverWidthRange.upperBound, coverWidth + coverWidthStep)
-                    } label: {
-                        Label("Increase Cover Size", systemImage: "plus")
-                            .font(.caption)
-                            .frame(width: 18, height: 24)
-                            .contentShape(.rect)
-                    }
-                    .disabled(coverWidth >= coverWidthRange.upperBound)
-                    .help("Increase Cover Size")
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .padding(.horizontal, 5)
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button { showInspector.toggle() } label: {
-                    Label("Game Information", systemImage: "sidebar.right")
-                        .labelStyle(.iconOnly)
-                        .font(.system(size: 18))
-                        .frame(width: 36, height: 36)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .keyboardShortcut("i", modifiers: [.command, .option])
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .primaryAction) {
-                ToolbarSearchField(text: $query, focusRequest: searchFocusRequest)
-                    .frame(width: 180, height: 36)
-            }
-        }
         .focusedSceneValue(\.focusLibrarySearch, { searchFocusRequest += 1 })
         .safeAreaInset(edge: .bottom) {
             if store.pending != nil && !store.saving {
@@ -166,6 +118,64 @@ struct ContentView: View {
             guard !Task.isCancelled, searchTerm != requestedTerm else { return }
             searchTerm = requestedTerm
             updateGames()
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var gamesToolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
+            Button { favoritesOnly.toggle() } label: {
+                Label(title, systemImage: showingFavorites ? "heart.fill" : "heart")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 18))
+                    .frame(width: 36, height: 36)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .disabled(shelf == .favorites || store.catalog.systems.isEmpty)
+            .help(title)
+        }
+        .sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .primaryAction) {
+            HStack(spacing: 4) {
+                Button {
+                    coverWidth = max(coverWidthRange.lowerBound, coverWidth - coverWidthStep)
+                } label: {
+                    Label("Decrease Cover Size", systemImage: "minus")
+                        .font(.caption)
+                        .frame(width: 18, height: 24)
+                        .contentShape(.rect)
+                }
+                .disabled(coverWidth <= coverWidthRange.lowerBound)
+                .help("Decrease Cover Size")
+
+                Slider(value: $coverWidth, in: coverWidthRange)
+                    .frame(width: 78)
+                    .controlSize(.small)
+                    .accessibilityLabel("Cover size")
+                    .help("Cover size")
+
+                Button {
+                    coverWidth = min(coverWidthRange.upperBound, coverWidth + coverWidthStep)
+                } label: {
+                    Label("Increase Cover Size", systemImage: "plus")
+                        .font(.caption)
+                        .frame(width: 18, height: 24)
+                        .contentShape(.rect)
+                }
+                .disabled(coverWidth >= coverWidthRange.upperBound)
+                .help("Increase Cover Size")
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 5)
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            ToolbarSearchField(text: $query, focusRequest: searchFocusRequest)
+                .frame(width: 180, height: 36)
         }
     }
 
