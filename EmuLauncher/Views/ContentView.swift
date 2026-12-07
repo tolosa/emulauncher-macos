@@ -65,8 +65,8 @@ struct ContentView: View {
                         .id(store.reloadID)
                 }
             }
-            .toolbar(removing: shelfTitleScrolledOut ? .title : nil)
-            .scrollEdgeEffectStyle(shelfTitleScrolledOut ? .hard : .automatic, for: .top)
+            .toolbar(removing: .title)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar { gamesToolbar }
         }
         .inspector(isPresented: $showInspector) {
@@ -145,29 +145,32 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var gamesToolbar: some ToolbarContent {
-        if shelfTitleScrolledOut {
-            ToolbarItem(placement: .navigation) {
-                HStack(spacing: 6) {
-                    Group {
-                        if let platform {
-                            Artwork(request: .platform(platform.artwork), fallbackSize: 22)
-                        } else {
-                            Image(systemName: currentShelf.symbolName)
-                                .font(.system(size: 22))
-                        }
+        ToolbarItem(placement: .navigation) {
+            let toolbarTitle = shelfTitleScrolledOut ? title : "EmuLauncher"
+            HStack(spacing: 6) {
+                Group {
+                    if !shelfTitleScrolledOut {
+                        Image(nsImage: NSApplication.shared.applicationIconImage)
+                            .resizable()
+                            .scaledToFit()
+                    } else if let platform {
+                        Artwork(request: .platform(platform.artwork), fallbackSize: 22)
+                    } else {
+                        Image(systemName: currentShelf.symbolName)
+                            .font(.system(size: 22))
                     }
-                    .frame(width: 40, height: 32)
-                    .accessibilityHidden(true)
-                    Text(title)
-                        .font(.headline)
-                        .lineLimit(1)
                 }
-                .padding(.horizontal, 8)
-                .help(title)
+                .frame(width: 40, height: 32)
+                .accessibilityHidden(true)
+                Text(toolbarTitle)
+                    .font(.headline)
+                    .lineLimit(1)
             }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible, placement: .navigation)
+            .padding(.horizontal, 8)
+            .help(toolbarTitle)
         }
+        .sharedBackgroundVisibility(.hidden)
+        ToolbarSpacer(.flexible, placement: .navigation)
         ToolbarItem(placement: .primaryAction) {
             let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
             Button { favoritesOnly.toggle() } label: {
