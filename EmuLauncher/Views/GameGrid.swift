@@ -9,6 +9,7 @@ struct GameGrid: View {
     let platformArtwork: URL?
     let platformROMBytes: Int64?
     let searchTerm: String
+    let searchScope: String
     let favoritesOnly: Bool
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
@@ -22,14 +23,10 @@ struct GameGrid: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         header.padding(.top, 12).id("library-header")
-                        if games.isEmpty && favoritesOnly {
-                            ContentUnavailableView("No favorites here", systemImage: "heart")
-                                .frame(minHeight: 280)
-                        } else if games.isEmpty {
-                            ContentUnavailableView(title == "Recently Played" ? "No recent sessions" : "No games here",
-                                systemImage: title == "Recently Played" ? "clock" : "gamecontroller",
-                                description: Text(title == "Recently Played" ? "Played games appear here after a session." : "No games match this view."))
-                                .frame(minHeight: 280)
+                        if games.isEmpty {
+                            if searchTerm.isEmpty {
+                                emptyShelf.frame(minHeight: 280)
+                            }
                         } else {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18)], alignment: .leading, spacing: 20) {
                                 ForEach(games) { game in
@@ -94,19 +91,38 @@ struct GameGrid: View {
         }
     }
 
+    @ViewBuilder
+    private var emptyShelf: some View {
+        if favoritesOnly {
+            ContentUnavailableView("No favorites here", systemImage: "heart")
+        } else if title == "Recently Played" {
+            ContentUnavailableView("No recent sessions", systemImage: "clock",
+                                   description: Text("Played games appear here after a session."))
+        } else {
+            ContentUnavailableView("No games here", systemImage: "gamecontroller",
+                                   description: Text("No games match this view."))
+        }
+    }
+
     private var header: some View {
         let artworkWidth: CGFloat = 88
         return VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
             HStack(spacing: 7) {
-                Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
-                if let count = platformCount, count > 0 {
-                    Text("·")
-                    Text("\(count) \(count == 1 ? "platform" : "platforms")")
-                }
-                if let bytes = platformROMBytes {
-                    Text("·").accessibilityHidden(true)
-                    Text(bytes, format: .byteCount(style: .file))
+                if searchTerm.isEmpty {
+                    Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
+                    if let count = platformCount, count > 0 {
+                        Text("·")
+                        Text("\(count) \(count == 1 ? "platform" : "platforms")")
+                    }
+                    if let bytes = platformROMBytes {
+                        Text("·").accessibilityHidden(true)
+                        Text(bytes, format: .byteCount(style: .file))
+                    }
+                } else if games.isEmpty {
+                    Text("No matches in \(searchScope)")
+                } else {
+                    Text("\(games.count.formatted()) \(games.count == 1 ? "match" : "matches") in \(searchScope)")
                 }
             }.font(.callout).foregroundStyle(.secondary)
         }

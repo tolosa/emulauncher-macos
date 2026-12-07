@@ -2,6 +2,7 @@ import SwiftUI
 
 extension FocusedValues {
     @Entry var focusLibrarySearch: (() -> Void)?
+    @Entry var gameDetailsVisibility: Binding<Bool>?
 }
 
 @MainActor
@@ -58,6 +59,7 @@ struct EmuLauncherApp: App {
         .commands {
             SidebarCommands()
             LibrarySearchCommands()
+            GameDetailsCommands()
             CommandGroup(after: .newItem) {
                 Button("Reload Library") { Task { await store.reload() } }
                     .keyboardShortcut("r").disabled(store.busy)
@@ -77,6 +79,20 @@ private struct LibrarySearchCommands: Commands {
             Button("Search Games") { focusLibrarySearch?() }
                 .keyboardShortcut("f")
                 .disabled(focusLibrarySearch == nil)
+        }
+    }
+}
+
+private struct GameDetailsCommands: Commands {
+    @FocusedValue(\.gameDetailsVisibility) private var gameDetailsVisibility
+
+    var body: some Commands {
+        CommandGroup(after: .sidebar) {
+            Button(gameDetailsVisibility?.wrappedValue == true ? "Hide Game Details" : "Show Game Details") {
+                gameDetailsVisibility?.wrappedValue.toggle()
+            }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .disabled(gameDetailsVisibility == nil)
         }
     }
 }

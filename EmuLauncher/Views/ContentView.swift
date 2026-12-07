@@ -4,6 +4,7 @@ struct ContentView: View {
     @Bindable var store: LibraryStore
     @State private var shelf: Shelf? = .all
     @State private var selection: Game.ID?
+    @State private var pinnedGameID: Game.ID?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @AppStorage("showInspector") private var showInspector = true
     @AppStorage("coverWidth") private var coverWidth = 145.0
@@ -32,6 +33,12 @@ struct ContentView: View {
 
     private var showingFavorites: Bool { favoritesOnly || shelf == .favorites }
 
+    private var searchScope: String {
+        let currentShelf = shelf ?? .all
+        guard favoritesOnly && currentShelf != .favorites else { return title }
+        return currentShelf == .all ? "Favorites" : "\(title) (favorites only)"
+    }
+
     var body: some View {
         let requestedTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
         NavigationSplitView(columnVisibility: $columnVisibility) {
@@ -55,7 +62,8 @@ struct ContentView: View {
                              platformCount: shelf == .all && searchTerm.isEmpty && !showingFavorites ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
-                             searchTerm: searchTerm, favoritesOnly: showingFavorites, selection: $selection, launch: store.launch,
+                             searchTerm: searchTerm, searchScope: searchScope, favoritesOnly: showingFavorites,
+                             selection: $selection, launch: store.launch,
                              canToggleFavorite: store.canToggleFavorite, toggleFavorite: store.toggleFavorite)
                         .id(shelf ?? .all)
                         .id(store.reloadID)
@@ -64,16 +72,27 @@ struct ContentView: View {
             .toolbar { gamesToolbar }
         }
         .inspector(isPresented: $showInspector) {
+            let game = visible.first { $0.id == selection }
             Group {
-                if let id = selection, let game = visible.first(where: { $0.id == id }),
-                   let platform = store.catalog.systems.first(where: { $0.id == id.system }) {
-                    GameInspector(game: game, platform: platform, store: store)
+                if let game, let platform = store.catalog.systems.first(where: { $0.id == game.id.system }) {
+                    GameInspector(game: game, platform: platform, store: store, pinnedGameID: $pinnedGameID)
                 } else {
                     ContentUnavailableView("Select a game", systemImage: "sidebar.right")
                 }
             }
             .inspectorColumnWidth(min: 240, ideal: 292, max: 380)
             .toolbar {
+                if showInspector, let game, game.id == pinnedGameID {
+                    ToolbarItem {
+                        Text(game.name)
+                            .font(.headline)
+                            .lineLimit(1)
+                            .frame(maxWidth: 170, alignment: .leading)
+                            .padding(.leading, 10)
+                            .help(game.name)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarSpacer(.flexible)
                 ToolbarItem {
                     let title = showInspector ? "Hide Game Details" : "Show Game Details"
@@ -86,7 +105,6 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
-                    .keyboardShortcut("i", modifiers: [.command, .option])
                     .help(title)
                 }
                 .sharedBackgroundVisibility(.hidden)
@@ -94,6 +112,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 850, minHeight: 530)
         .focusedSceneValue(\.focusLibrarySearch, { searchFocusRequest += 1 })
+        .focusedSceneValue(\.gameDetailsVisibility, $showInspector)
         .safeAreaInset(edge: .bottom) {
             if store.pending != nil && !store.saving {
                 HStack {
@@ -112,6 +131,7 @@ struct ContentView: View {
             updateGames()
         }
         .onChange(of: shelf) { updateGames() }
+        .onChange(of: selection) { pinnedGameID = nil }
         .onChange(of: favoritesOnly) { updateGames() }
         .task(id: requestedTerm) {
             if !requestedTerm.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }

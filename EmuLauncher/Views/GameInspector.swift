@@ -4,6 +4,7 @@ struct GameInspector: View {
     let game: Game
     let platform: Platform
     let store: LibraryStore
+    @Binding var pinnedGameID: Game.ID?
     private let metadata: [String: (title: String, icon: String)] = [
         "releasedate": ("Released", "calendar"),
         "players": ("Players", "person.2"),
@@ -56,6 +57,15 @@ struct GameInspector: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(platform.name).font(.caption.weight(.semibold)).foregroundStyle(Color.libraryAccent)
                     Text(game.name).font(.title2.bold()).textSelection(.enabled)
+                        .onGeometryChange(for: Bool.self) { geometry in
+                            geometry.frame(in: .scrollView(axis: .vertical)).maxY <= 0
+                        } action: { titleScrolledPastTop in
+                            if titleScrolledPastTop {
+                                pinnedGameID = game.id
+                            } else if pinnedGameID == game.id {
+                                pinnedGameID = nil
+                            }
+                        }
                     let genres = genres
                     if !genres.isEmpty {
                         GenrePillLayout(spacing: 6) {
@@ -111,6 +121,7 @@ struct GameInspector: View {
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeEffectStyle(pinnedGameID == game.id ? .hard : .automatic, for: .top)
         .id(game.id)
     }
 
