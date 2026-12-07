@@ -11,18 +11,22 @@ struct GameGrid: View {
     let searchTerm: String
     let searchScope: String
     let favoritesOnly: Bool
+    let onTitleScrollChange: (Bool) -> Void
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
     let canToggleFavorite: Bool
     let toggleFavorite: (Game.ID) async -> Void
     @FocusState private var focused: Bool
+    @State private var titleHeight: CGFloat = 0
+
+    private let headerTopPadding: CGFloat = 12
 
     var body: some View {
         GeometryReader { geometry in
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        header.padding(.top, 12).id("library-header")
+                        header.padding(.top, headerTopPadding).id("library-header")
                         if games.isEmpty {
                             if searchTerm.isEmpty {
                                 emptyShelf.frame(minHeight: 280)
@@ -62,6 +66,11 @@ struct GameGrid: View {
                         }
                     }
                     .padding(.horizontal, 26).padding(.bottom, 26)
+                }
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    titleHeight > 0 && geometry.contentOffset.y + geometry.contentInsets.top >= headerTopPadding + titleHeight
+                } action: { _, scrolledOut in
+                    onTitleScrollChange(scrolledOut)
                 }
                 .onChange(of: searchTerm) { scroll.scrollTo("library-header", anchor: .top) }
                 .onChange(of: favoritesOnly) { scroll.scrollTo("library-header", anchor: .top) }
@@ -108,6 +117,9 @@ struct GameGrid: View {
         let artworkWidth: CGFloat = 88
         return VStack(alignment: .leading, spacing: 5) {
             Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                    titleHeight = height
+                }
             HStack(spacing: 7) {
                 if searchTerm.isEmpty {
                     Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")

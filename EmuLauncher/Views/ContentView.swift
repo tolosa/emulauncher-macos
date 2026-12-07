@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var searchFocusRequest = 0
     @State private var favoritesOnly = false
     @State private var visible: [Game] = []
+    @State private var shelfTitleScrolledOut = false
 
     private let coverWidthRange = 100.0...215.0
     private let coverWidthStep = 10.0
@@ -22,21 +23,15 @@ struct ContentView: View {
         return store.catalog.systems.first { $0.id == id }
     }
 
-    private var title: String {
-        switch shelf ?? .all {
-        case .all: "All Games"
-        case .recent: "Recently Played"
-        case .favorites: "Favorites"
-        case let .platform(id): platform?.name ?? id
-        }
-    }
+    private var currentShelf: Shelf { shelf ?? .all }
+
+    private var title: String { platform?.name ?? currentShelf.title }
 
     private var showingFavorites: Bool { favoritesOnly || shelf == .favorites }
 
     private var searchScope: String {
-        let currentShelf = shelf ?? .all
         guard favoritesOnly && currentShelf != .favorites else { return title }
-        return currentShelf == .all ? "Favorites" : "\(title) (favorites only)"
+        return currentShelf == .all ? Shelf.favorites.title : "\(title) (favorites only)"
     }
 
     var body: some View {
@@ -63,12 +58,15 @@ struct ContentView: View {
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
                              searchTerm: searchTerm, searchScope: searchScope, favoritesOnly: showingFavorites,
+                             onTitleScrollChange: { shelfTitleScrolledOut = $0 },
                              selection: $selection, launch: store.launch,
                              canToggleFavorite: store.canToggleFavorite, toggleFavorite: store.toggleFavorite)
-                        .id(shelf ?? .all)
+                        .id(currentShelf)
                         .id(store.reloadID)
                 }
             }
+            .toolbar(removing: shelfTitleScrolledOut ? .title : nil)
+            .scrollEdgeEffectStyle(shelfTitleScrolledOut ? .hard : .automatic, for: .top)
             .toolbar { gamesToolbar }
         }
         .inspector(isPresented: $showInspector) {
@@ -130,7 +128,11 @@ struct ContentView: View {
             }
             updateGames()
         }
-        .onChange(of: shelf) { updateGames() }
+        .onChange(of: shelf) {
+            shelfTitleScrolledOut = false
+            updateGames()
+        }
+        .onChange(of: store.reloadID) { shelfTitleScrolledOut = false }
         .onChange(of: selection) { pinnedGameID = nil }
         .onChange(of: favoritesOnly) { updateGames() }
         .task(id: requestedTerm) {
@@ -143,6 +145,29 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var gamesToolbar: some ToolbarContent {
+        if shelfTitleScrolledOut {
+            ToolbarItem(placement: .navigation) {
+                HStack(spacing: 6) {
+                    Group {
+                        if let platform {
+                            Artwork(request: .platform(platform.artwork), fallbackSize: 22)
+                        } else {
+                            Image(systemName: currentShelf.symbolName)
+                                .font(.system(size: 22))
+                        }
+                    }
+                    .frame(width: 40, height: 32)
+                    .accessibilityHidden(true)
+                    Text(title)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
+                .help(title)
+            }
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarSpacer(.flexible, placement: .navigation)
+        }
         ToolbarItem(placement: .primaryAction) {
             let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
             Button { favoritesOnly.toggle() } label: {
@@ -200,7 +225,7 @@ struct ContentView: View {
     }
 
     private func updateGames() {
-        let games = store.catalog.shelf(shelf ?? .all, favoritesOnly: favoritesOnly)
+        let games = store.catalog.shelf(currentShelf, favoritesOnly: favoritesOnly)
         visible = searchTerm.isEmpty ? games : games.filter { $0.name.localizedStandardContains(searchTerm) }
         if !visible.contains(where: { $0.id == selection }) { selection = visible.first?.id }
     }

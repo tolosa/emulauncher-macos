@@ -7,9 +7,9 @@ struct Sidebar: View {
     var body: some View {
         List(selection: $shelf) {
             Section {
-                Label("All Games", systemImage: "square.grid.2x2").tag(Shelf.all)
-                Label("Recently Played", systemImage: "clock.arrow.circlepath").tag(Shelf.recent)
-                Label("Favorites", systemImage: "heart").tag(Shelf.favorites)
+                ForEach([Shelf.all, .recent, .favorites], id: \.self) { item in
+                    Label(item.title, systemImage: item.symbolName).tag(item)
+                }
             }
             Section("Platforms") {
                 ForEach(catalog.platformsWithGames) { system in

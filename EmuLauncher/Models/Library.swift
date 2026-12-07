@@ -40,6 +40,24 @@ struct Game: Identifiable, Sendable {
 
 enum Shelf: Hashable {
     case all, recent, favorites, platform(String)
+
+    var title: String {
+        switch self {
+        case .all: "All Games"
+        case .recent: "Recently Played"
+        case .favorites: "Favorites"
+        case let .platform(id): id
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .all: "square.grid.2x2"
+        case .recent: "clock.arrow.circlepath"
+        case .favorites: "heart"
+        case .platform: "gamecontroller"
+        }
+    }
 }
 
 struct Location: Sendable {
