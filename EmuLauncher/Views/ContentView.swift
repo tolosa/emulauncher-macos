@@ -53,7 +53,13 @@ struct ContentView: View {
                     }
                 } else {
                     let platform = platform
+                    let coverPlatforms: [String: Platform] = switch currentShelf {
+                    case .platform: [:]
+                    case .all, .recent, .favorites:
+                        Dictionary(uniqueKeysWithValues: store.catalog.systems.map { ($0.id, $0) })
+                    }
                     GameGrid(title: title, games: visible, media: store.catalog.media, coverWidth: coverWidth,
+                             coverPlatforms: coverPlatforms,
                              platformCount: shelf == .all && searchTerm.isEmpty && !showingFavorites ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },

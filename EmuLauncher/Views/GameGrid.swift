@@ -5,6 +5,7 @@ struct GameGrid: View {
     let games: [Game]
     let media: URL
     let coverWidth: CGFloat
+    let coverPlatforms: [String: Platform]
     let platformCount: Int?
     let platformArtwork: URL?
     let platformROMBytes: Int64?
@@ -35,17 +36,7 @@ struct GameGrid: View {
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18)], alignment: .leading, spacing: 20) {
                                 ForEach(games) { game in
                                     VStack(alignment: .leading, spacing: 8) {
-                                        Color(white: 0.105)
-                                            .aspectRatio(0.76, contentMode: .fit)
-                                            .overlay {
-                                                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448))
-                                            }
-                                            .clipShape(.rect(cornerRadius: 7))
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 7)
-                                                    .strokeBorder(selection == game.id ? Color.libraryAccent : .white.opacity(0.11),
-                                                                  lineWidth: selection == game.id ? 2.5 : 1)
-                                            }
+                                        cover(for: game)
                                         Text(game.name).font(.system(size: 13, weight: .medium))
                                             .foregroundStyle(selection == game.id ? Color.libraryAccent : .primary)
                                             .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
@@ -98,6 +89,42 @@ struct GameGrid: View {
                 }
             }
         }
+    }
+
+    private func cover(for game: Game) -> some View {
+        Color(white: 0.105)
+            .aspectRatio(0.76, contentMode: .fit)
+            .overlay {
+                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448))
+            }
+            .clipShape(.rect(cornerRadius: 7))
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(selection == game.id ? Color.libraryAccent : .white.opacity(0.11),
+                                  lineWidth: selection == game.id ? 2.5 : 1)
+            }
+            .overlay(alignment: .topLeading) {
+                if game.isFavorite {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.favoriteAccent)
+                        .frame(width: 24, height: 24)
+                        .background(.regularMaterial, in: .rect(cornerRadius: 6))
+                        .accessibilityLabel("Favorite")
+                        .padding(5)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if let platform = coverPlatforms[game.id.system] {
+                    Artwork(request: .platform(platform.artwork), fallbackSize: 15)
+                        .frame(width: 34, height: 34)
+                        .background(.regularMaterial, in: .rect(cornerRadius: 6))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(platform.name)
+                        .accessibilityAddTraits(.isImage)
+                        .padding(5)
+                }
+            }
     }
 
     @ViewBuilder
@@ -155,5 +182,6 @@ struct GameGrid: View {
 
 extension Color {
     static let libraryAccent = Color(red: 0.72, green: 0.67, blue: 1)
+    static let favoriteAccent = Color(red: 0.85, green: 0.23, blue: 0.38)
 }
 

@@ -93,7 +93,7 @@ struct GameInspector: View {
                             .fontWeight(.semibold)
                             .padding(.horizontal, 6)
                     }
-                    .tint(Color(red: 0.85, green: 0.23, blue: 0.38))
+                    .tint(.favoriteAccent)
                     .disabled(!store.canToggleFavorite)
                     .help(title)
 
