@@ -62,7 +62,7 @@ struct Artwork: View {
     var mode: ContentMode = .fit
     var fallback = "gamecontroller"
     var fallbackSize: CGFloat?
-    var fallbackTileAspectRatio: CGFloat?
+    var showsShadow = false
     @State private var image: CGImage?
 
     static func clearCache() async { await ThumbnailCache.clearAll() }
@@ -70,11 +70,14 @@ struct Artwork: View {
     var body: some View {
         ZStack {
             if let image {
-                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: mode)
-            } else if let fallbackTileAspectRatio {
-                Color.primary.opacity(0.12)
-                    .aspectRatio(fallbackTileAspectRatio, contentMode: .fit)
-                    .overlay { fallbackIcon }
+                let cover = Image(decorative: image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: mode)
+                if showsShadow {
+                    cover.shadow(color: .black.opacity(0.50), radius: 3)
+                } else {
+                    cover
+                }
             } else {
                 fallbackIcon
             }

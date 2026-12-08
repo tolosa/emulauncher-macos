@@ -33,14 +33,14 @@ struct GameGrid: View {
                                 emptyShelf.frame(minHeight: 280)
                             }
                         } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18, alignment: .bottom)],
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18)],
                                       alignment: .leading, spacing: 20) {
                                 ForEach(games) { game in
-                                    VStack(alignment: .leading, spacing: 8) {
+                                    VStack(spacing: 8) {
                                         cover(for: game)
                                         Text(game.name).font(.system(size: 13, weight: .medium))
                                             .foregroundStyle(selection == game.id ? Color.libraryAccent : .primary)
-                                            .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                                            .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                                     }
                                     .contentShape(Rectangle()).help(game.name)
                                     .onTapGesture(count: 2) { selection = game.id; launch(game) }
@@ -94,20 +94,21 @@ struct GameGrid: View {
 
     private func cover(for game: Game) -> some View {
         let coverShape = RoundedRectangle(cornerRadius: 7)
-        return CoverLayout {
-            Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448),
-                    fallbackSize: 24, fallbackTileAspectRatio: 64.0 / 69.0)
-                .clipShape(coverShape)
-                .overlay {
-                    if selection == game.id {
-                        coverShape.strokeBorder(Color.libraryAccent, lineWidth: 2.5)
-                    }
+        return Color.primary.opacity(0.05)
+            .aspectRatio(0.76, contentMode: .fit)
+            .overlay {
+                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448),
+                        fallbackSize: 24, showsShadow: true)
+            }
+            .clipShape(coverShape)
+            .overlay {
+                if selection == game.id {
+                    coverShape.strokeBorder(Color.libraryAccent, lineWidth: 2.5)
                 }
-                .overlay {
-                    coverBadges(for: game)
-                }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .overlay {
+                coverBadges(for: game)
+            }
     }
 
     @ViewBuilder
@@ -193,18 +194,6 @@ struct GameGrid: View {
                 .accessibilityHidden(true)
             }
         }
-    }
-}
-
-private struct CoverLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        // Keep tall artwork within the grid's portrait bounds, while shorter covers set their own height.
-        let height = proposal.width.map { $0 / 0.76 }
-        return subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
 }
 
