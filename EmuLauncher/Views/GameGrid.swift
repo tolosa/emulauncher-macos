@@ -33,7 +33,8 @@ struct GameGrid: View {
                                 emptyShelf.frame(minHeight: 280)
                             }
                         } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18)], alignment: .leading, spacing: 20) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: coverWidth), spacing: 18, alignment: .bottom)],
+                                      alignment: .leading, spacing: 20) {
                                 ForEach(games) { game in
                                     VStack(alignment: .leading, spacing: 8) {
                                         cover(for: game)
@@ -92,39 +93,54 @@ struct GameGrid: View {
     }
 
     private func cover(for game: Game) -> some View {
-        Color(white: 0.105)
-            .aspectRatio(0.76, contentMode: .fit)
-            .overlay {
-                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448))
-            }
-            .clipShape(.rect(cornerRadius: 7))
-            .overlay {
-                RoundedRectangle(cornerRadius: 7)
-                    .strokeBorder(selection == game.id ? Color.libraryAccent : .white.opacity(0.11),
-                                  lineWidth: selection == game.id ? 2.5 : 1)
-            }
-            .overlay(alignment: .topLeading) {
-                if game.isFavorite {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.favoriteAccent)
-                        .frame(width: 24, height: 24)
-                        .background(.regularMaterial, in: .rect(cornerRadius: 6))
-                        .accessibilityLabel("Favorite")
-                        .padding(5)
+        let coverShape = RoundedRectangle(cornerRadius: 7)
+        return CoverLayout {
+            Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448),
+                    fallbackSize: 24, fallbackTileAspectRatio: 64.0 / 69.0)
+                .clipShape(coverShape)
+                .overlay {
+                    if selection == game.id {
+                        coverShape.strokeBorder(Color.libraryAccent, lineWidth: 2.5)
+                    }
                 }
-            }
-            .overlay(alignment: .topTrailing) {
-                if let platform = coverPlatforms[game.id.system] {
-                    Artwork(request: .platform(platform.artwork), fallbackSize: 15)
-                        .frame(width: 34, height: 34)
-                        .background(.regularMaterial, in: .rect(cornerRadius: 6))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(platform.name)
-                        .accessibilityAddTraits(.isImage)
-                        .padding(5)
+                .overlay {
+                    coverBadges(for: game)
                 }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func coverBadges(for game: Game) -> some View {
+        let platform = coverPlatforms[game.id.system]
+        if game.isFavorite || platform != nil {
+            GeometryReader { geometry in
+                let scale = min(1, geometry.size.width / 120, geometry.size.height / 44)
+                Color.clear
+                    .overlay(alignment: .topLeading) {
+                        if game.isFavorite {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 13 * scale, weight: .semibold))
+                                .foregroundStyle(Color.favoriteAccent)
+                                .frame(width: 24 * scale, height: 24 * scale)
+                                .background(.regularMaterial, in: .rect(cornerRadius: 6 * scale))
+                                .accessibilityLabel("Favorite")
+                                .padding(5 * scale)
+                        }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if let platform {
+                            Artwork(request: .platform(platform.artwork), fallbackSize: 15 * scale)
+                                .frame(width: 34 * scale, height: 34 * scale)
+                                .background(.regularMaterial, in: .rect(cornerRadius: 6 * scale))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(platform.name)
+                                .accessibilityAddTraits(.isImage)
+                                .padding(5 * scale)
+                        }
+                    }
             }
+        }
     }
 
     @ViewBuilder
@@ -177,6 +193,18 @@ struct GameGrid: View {
                 .accessibilityHidden(true)
             }
         }
+    }
+}
+
+private struct CoverLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // Keep tall artwork within the grid's portrait bounds, while shorter covers set their own height.
+        let height = proposal.width.map { $0 / 0.76 }
+        return subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
 }
 
