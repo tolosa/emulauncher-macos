@@ -60,7 +60,7 @@ private actor ThumbnailCache {
 struct Artwork: View {
     let request: ArtRequest
     var mode: ContentMode = .fit
-    var fallback = "gamecontroller"
+    var fallback: String? = "gamecontroller"
     var fallbackSize: CGFloat?
     var showsShadow = false
     @State private var image: CGImage?
@@ -78,8 +78,10 @@ struct Artwork: View {
                 } else {
                     cover
                 }
-            } else {
-                fallbackIcon
+            } else if let fallback {
+                Image(systemName: fallback)
+                    .font(.system(size: fallbackSize ?? (request.hasExtension ? 13 : 30), weight: .light))
+                    .foregroundStyle(.secondary.opacity(0.6))
             }
         }
         .onDisappear { image = nil }
@@ -88,12 +90,6 @@ struct Artwork: View {
             let loaded = await ThumbnailCache.load(request)
             if !Task.isCancelled { image = loaded }
         }
-    }
-
-    private var fallbackIcon: some View {
-        Image(systemName: fallback)
-            .font(.system(size: fallbackSize ?? (request.hasExtension ? 13 : 30), weight: .light))
-            .foregroundStyle(.secondary.opacity(0.6))
     }
 }
 

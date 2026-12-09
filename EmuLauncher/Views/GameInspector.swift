@@ -42,16 +42,21 @@ struct GameInspector: View {
     }
 
     var body: some View {
+        GeometryReader { geometry in
+            inspectorContent(toolbarHeight: geometry.safeAreaInsets.top)
+                .ignoresSafeArea(.container, edges: .top)
+        }
+    }
+
+    private func inspectorContent(toolbarHeight: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Color(white: 0.105)
-                    .frame(height: 98)
-                    .overlay {
-                        Artwork(request: .game(game, media: store.catalog.media,
-                                               kinds: ["screenshots", "fanart", "titlescreens", "covers"], pixels: 760),
-                                mode: .fill)
-                    }
-                    .clipped()
+                Artwork(request: .game(game, media: store.catalog.media,
+                                       kinds: ["screenshots", "fanart", "titlescreens", "covers"], pixels: 760),
+                        fallback: nil)
+                    .frame(maxWidth: .infinity)
+                    .background(Color(white: 0.105))
+                    .frame(minHeight: toolbarHeight, alignment: .top)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 13) {
