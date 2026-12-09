@@ -6,27 +6,19 @@ struct GameInspector: View {
     let store: LibraryStore
     @Binding var pinnedGameID: Game.ID?
     @State private var romSize: Int64?
-    private let metadata: [String: (title: String, icon: String)] = [
-        "releasedate": ("Released", "calendar"),
-        "players": ("Players", "person.2"),
-        "rating": ("Rating", "star"),
-        "developer": ("Developer", "hammer"),
-        "publisher": ("Publisher", "building.2"),
-        "sortname": ("Sort name", "textformat.abc"),
-        "kidgame": ("Kid-friendly", "figure.child"),
-        "hidden": ("Hidden", "eye.slash"),
-        "nogamecount": ("Exclude from count", "number"),
-        "nomultiscrape": ("Exclude from multi-scrape", "arrow.trianglehead.clockwise"),
-        "altemulator": ("Game emulator", "switch.2"),
-        "scraperid": ("Scraper ID", "tag"),
-        "controller": ("Controller", "gamecontroller")
+    private let fieldNames = [
+        "developer": "Developer", "publisher": "Publisher", "sortname": "Sort name",
+        "kidgame": "Kid-friendly", "hidden": "Hidden", "nogamecount": "Exclude from count",
+        "nomultiscrape": "Exclude from multi-scrape", "altemulator": "Game emulator",
+        "scraperid": "Scraper ID", "controller": "Controller"
     ]
-    private let releaseFields = ["releasedate", "players"]
-    private let flagFields = ["kidgame", "hidden", "nogamecount", "nomultiscrape"]
-    private let credits = ["developer", "publisher"]
-    private let featured = ["name", "genre", "desc", "playcount", "playtime", "lastplayed", "path", "favorite"]
-    private let fieldColumns = [GridItem(.flexible(), spacing: 10, alignment: .topLeading),
-                                GridItem(.flexible(), alignment: .topLeading)]
+    private let creditKeys = ["developer", "publisher"]
+
+    private var additionalKeys: [String] {
+        let featured: Set<String> = ["name", "genre", "desc", "playcount", "playtime", "lastplayed",
+                                     "path", "favorite", "releasedate", "players", "rating"]
+        return game.fields.keys.filter { !featured.contains($0) && !creditKeys.contains($0) && hasMetadata($0) }.sorted()
+    }
 
     private var genres: [String] {
         let separators = CharacterSet(charactersIn: "/;|").union(.newlines)
@@ -36,9 +28,10 @@ struct GameInspector: View {
             .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    private func date(_ raw: String, time: Bool) -> String {
-        guard let date = PlayHistory.timestampFormatter().date(from: raw) else { return raw }
-        return date.formatted(date: .abbreviated, time: time ? .shortened : .omitted)
+    private var lastPlayed: String {
+        guard !game.lastPlayed.isEmpty else { return "Never played" }
+        guard let date = PlayHistory.timestampFormatter().date(from: game.lastPlayed) else { return game.lastPlayed }
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 
     private var playTime: String {
@@ -50,77 +43,39 @@ struct GameInspector: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Color(white: 0.105).aspectRatio(1.78, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 0) {
+                Color(white: 0.105)
+                    .frame(height: 98)
                     .overlay {
-                        Artwork(request: .game(game, media: store.catalog.media, kinds: ["screenshots", "fanart", "titlescreens", "covers"], pixels: 700), mode: .fit)
-                    }.clipShape(.rect(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(platform.name).font(.caption.weight(.semibold)).foregroundStyle(Color.libraryAccent)
-                    Text(game.name).font(.title2.bold()).textSelection(.enabled)
-                        .onGeometryChange(for: Bool.self) { geometry in
-                            geometry.frame(in: .scrollView(axis: .vertical)).maxY <= 0
-                        } action: { titleScrolledPastTop in
-                            if titleScrolledPastTop {
-                                pinnedGameID = game.id
-                            } else if pinnedGameID == game.id {
-                                pinnedGameID = nil
-                            }
-                        }
-                    let genres = genres
-                    if !genres.isEmpty {
-                        GenrePillLayout(spacing: 6) {
-                            ForEach(genres, id: \.self) { genre in
-                                Text(genre)
-                                    .font(.caption.weight(.medium))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(.primary.opacity(0.08), in: .capsule)
-                            }
-                        }
-                        .padding(.top, 2)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Genres")
+                        Artwork(request: .game(game, media: store.catalog.media,
+                                               kinds: ["screenshots", "fanart", "titlescreens", "covers"], pixels: 760),
+                                mode: .fill)
                     }
-                }
-                HStack(spacing: 8) {
-                    let title = game.isFavorite ? "Remove from Favorites" : "Add to Favorites"
-                    Button {
-                        Task { await store.toggleFavorite(game.id) }
-                    } label: {
-                        Label(title, systemImage: game.isFavorite ? "heart.fill" : "heart")
-                            .labelStyle(.iconOnly)
-                            .fontWeight(.semibold)
-                            .padding(.horizontal, 6)
-                    }
-                    .tint(.favoriteAccent)
-                    .disabled(!store.canToggleFavorite)
-                    .help(title)
+                    .clipped()
+                    .accessibilityHidden(true)
 
-                    Button {
-                        store.launch(game)
-                    } label: {
-                        Label(store.activeGame == game.id ? "Playing" : "Launch", systemImage: "play.fill")
-                            .fontWeight(.semibold).frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 13) {
+                    identity
+                    quickFacts
+                    actions
+                    if let description = game.fields["desc"], hasMetadata("desc") {
+                        Text(description).font(.callout).foregroundStyle(.secondary)
+                            .lineSpacing(2).textSelection(.enabled)
                     }
-                    .tint(Color(red: 0.43, green: 0.33, blue: 0.76))
-                    .disabled(store.busy)
+                    section("Play History") { playHistory }
+                    let credits = creditKeys.filter(hasMetadata)
+                    if !credits.isEmpty {
+                        section("Credits") { labeledFields(credits) }
+                    }
+                    let other = additionalKeys
+                    if !other.isEmpty {
+                        section("Game Details") { labeledFields(other) }
+                    }
+                    section("Emulator & ROM") { emulatorAndROM }
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                Divider()
-                playHistory
-                Divider()
-                details
-                if let description = game.fields["desc"], !description.isEmpty {
-                    Divider()
-                    Text(description).font(.callout).foregroundStyle(.secondary)
-                        .lineSpacing(3).textSelection(.enabled)
-                }
+                .padding(15)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(pinnedGameID == game.id ? .hard : .automatic, for: .top)
         .task(id: game.rom) {
@@ -135,48 +90,124 @@ struct GameInspector: View {
         .id(game.id)
     }
 
-    private var playHistory: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Play history").font(.headline)
-            LazyVGrid(columns: fieldColumns, alignment: .leading, spacing: 8) {
-                field("Play time", icon: "clock", value: playTime, valueFont: .title3.weight(.semibold))
-                    .monospacedDigit()
-                field("Sessions", icon: "play.circle", value: game.fields["playcount"] ?? "0",
-                      valueFont: .title3.weight(.semibold))
-                    .monospacedDigit()
+    private var identity: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(platform.name).font(.caption.weight(.semibold)).foregroundStyle(Color.libraryAccent)
+            Text(game.name).font(.title.bold()).textSelection(.enabled)
+                .onGeometryChange(for: Bool.self) { geometry in
+                    geometry.frame(in: .scrollView(axis: .vertical)).maxY <= 0
+                } action: { titleScrolledPastTop in
+                    if titleScrolledPastTop {
+                        pinnedGameID = game.id
+                    } else if pinnedGameID == game.id {
+                        pinnedGameID = nil
+                    }
+                }
+            let genres = genres
+            if !genres.isEmpty {
+                Text(genres.joined(separator: " · ")).font(.callout).foregroundStyle(.secondary)
             }
-            field("Last played", icon: "calendar.badge.clock",
-                  value: game.lastPlayed.isEmpty ? "Never" : date(game.lastPlayed, time: true))
         }
     }
 
-    private var details: some View {
-        let releaseKeys = releaseFields.filter(hasMetadata)
-        let reserved = Set(featured + releaseFields + ["rating"] + flagFields + credits)
-        let remainingKeys = game.fields.keys.filter { !reserved.contains($0) && hasMetadata($0) }.sorted()
-
-        return VStack(alignment: .leading, spacing: 9) {
-            Text("Game details").font(.headline)
-            if !releaseKeys.isEmpty {
-                LazyVGrid(columns: fieldColumns, alignment: .leading, spacing: 8) {
-                    ForEach(releaseKeys, id: \.self, content: metadataField)
-                }
+    private var quickFacts: some View {
+        WrappingRow(spacing: 10) {
+            if let release = game.fields["releasedate"], hasMetadata("releasedate") {
+                let parsed = PlayHistory.timestampFormatter().date(from: release)
+                let fullDate = parsed?.formatted(date: .abbreviated, time: .omitted) ?? release
+                field("Released", icon: "calendar", value: parsed?.formatted(.dateTime.year()) ?? release)
+                    .help("Released \(fullDate)")
+                    .accessibilityValue(fullDate)
             }
-            LazyVGrid(columns: fieldColumns, alignment: .leading, spacing: 8) {
-                if hasMetadata("rating") {
-                    metadataField("rating")
-                } else {
-                    field("Rating", icon: "star", value: "Unrated")
+            if let players = game.fields["players"], hasMetadata("players") {
+                let value = switch Int(players) {
+                case 1: "1 player"
+                case .some: "\(players) players"
+                case nil: players
+                }
+                field("Players", icon: "person.2", value: value)
+            }
+            let rating = game.fields["rating"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let percent = Double(rating)?.formatted(.percent.precision(.fractionLength(0...1)))
+            field("Rating", icon: "star", value: percent ?? (rating.isEmpty ? "Unrated" : rating))
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            let title = game.isFavorite ? "Remove from Favorites" : "Add to Favorites"
+            Button {
+                Task { await store.toggleFavorite(game.id) }
+            } label: {
+                Label(title, systemImage: game.isFavorite ? "heart.fill" : "heart")
+                    .labelStyle(.iconOnly)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 6)
+            }
+            .tint(.favoriteAccent)
+            .disabled(!store.canToggleFavorite)
+            .help(title)
+
+            Button {
+                store.launch(game)
+            } label: {
+                Label(store.activeGame == game.id ? "Playing" : "Launch", systemImage: "play.fill")
+                    .fontWeight(.semibold).frame(maxWidth: .infinity)
+            }
+            .tint(Color(red: 0.43, green: 0.33, blue: 0.76))
+            .disabled(store.busy)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Divider()
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private var playHistory: some View {
+        let count = game.fields["playcount"] ?? "0"
+        let sessions = count == "1" ? "1 session" : "\(count) sessions"
+        return VStack(alignment: .leading, spacing: 5) {
+            Text("\(Text(playTime).font(.body.weight(.semibold)).foregroundStyle(.primary)) across \(sessions)")
+                .monospacedDigit()
+            field("Last played", icon: "clock.arrow.circlepath", value: lastPlayed)
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+    }
+
+    private func labeledFields(_ keys: [String]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 9, verticalSpacing: 5) {
+            ForEach(keys, id: \.self) { key in
+                GridRow(alignment: .firstTextBaseline) {
+                    Text(fieldNames[key] ?? key.capitalized).foregroundStyle(.secondary)
+                    let raw = game.fields[key] ?? ""
+                    Text(raw == "true" ? "Yes" : raw == "false" ? "No" : raw)
+                        .textSelection(.enabled)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var emulatorAndROM: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WrappingRow(spacing: 10) {
+                if let emulator = platform.command(for: game, perGame: store.catalog.perGame) {
+                    field("Emulator", icon: "desktopcomputer", value: emulator.label)
                 }
                 field("ROM file size", icon: "internaldrive",
                       value: romSize?.formatted(.byteCount(style: .file)) ?? "—")
-                ForEach(flagFields.filter(hasMetadata), id: \.self, content: metadataField)
             }
-            ForEach(credits.filter(hasMetadata) + remainingKeys, id: \.self, content: metadataField)
-            if let emulator = platform.command(for: game, perGame: store.catalog.perGame) {
-                field("Emulator", icon: "desktopcomputer", value: emulator.label)
-            }
-            field("ROM path", icon: "doc", value: game.fields["path"] ?? game.rom.path,
+            field("ROM path", icon: "folder", value: game.fields["path"] ?? game.rom.path,
                   valueFont: .caption.monospaced())
                 .foregroundStyle(.secondary)
         }
@@ -184,19 +215,6 @@ struct GameInspector: View {
 
     private func hasMetadata(_ key: String) -> Bool {
         game.fields[key]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-    }
-
-    private func metadataField(_ key: String) -> some View {
-        let fieldInfo = metadata[key] ?? (title: key.capitalized, icon: "info.circle")
-        return field(fieldInfo.title, icon: fieldInfo.icon, value: formatted(game.fields[key] ?? "", key: key))
-    }
-
-    private func formatted(_ raw: String, key: String) -> String {
-        if key == "releasedate" { return date(raw, time: false) }
-        if key == "rating", let value = Double(raw) { return value.formatted(.percent.precision(.fractionLength(0...1))) }
-        if raw == "true" { return "Yes" }
-        if raw == "false" { return "No" }
-        return raw
     }
 
     private func field(_ title: String, icon: String, value: String, valueFont: Font = .callout) -> some View {
@@ -217,24 +235,24 @@ struct GameInspector: View {
     }
 }
 
-private struct GenrePillLayout: Layout {
+private struct WrappingRow: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = pillFrames(width: proposal.width, subviews: subviews)
+        let frames = itemFrames(width: proposal.width, subviews: subviews)
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? frames.map(\.maxX).max() ?? 0
         return CGSize(width: width, height: frames.map(\.maxY).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let frames = pillFrames(width: bounds.width, subviews: subviews)
+        let frames = itemFrames(width: bounds.width, subviews: subviews)
         for (subview, frame) in zip(subviews, frames) {
             subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                           anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
     }
 
-    private func pillFrames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
+    private func itemFrames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
         var x: CGFloat = 0
         var y: CGFloat = 0
         var rowHeight: CGFloat = 0
