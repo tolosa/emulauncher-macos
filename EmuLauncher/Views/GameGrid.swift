@@ -95,26 +95,41 @@ struct GameGrid: View {
 
     private func cover(for game: Game) -> some View {
         let coverShape = RoundedRectangle(cornerRadius: 7)
-        return Color.primary.opacity(0.05)
-            .aspectRatio(0.76, contentMode: .fit)
-            .overlay {
-                Artwork(request: .game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448),
-                        fallbackSize: 24, showsShadow: true)
-            }
-            .clipShape(coverShape)
-            .overlay {
-                if selection == game.id {
-                    coverShape.strokeBorder(Color.libraryAccent, lineWidth: 2.5)
+        let platform = coverPlatforms[game.id.system]
+        let request = ArtRequest.game(game, media: media, kinds: ["covers", "3dboxes", "miximages", "screenshots"], pixels: 448)
+        return ArtworkImage(request: request) { image in
+            Color.primary.opacity(0.05)
+                .aspectRatio(0.76, contentMode: .fit)
+                .overlay {
+                    if let image {
+                        image.aspectRatio(contentMode: .fit)
+                            .shadow(color: .black.opacity(0.50), radius: 3)
+                    } else if let platform {
+                        Artwork(request: .platform(platform.artwork, pixels: 112), fallbackSize: 36)
+                            .frame(width: 70, height: 70)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(platform.name)
+                            .accessibilityAddTraits(.isImage)
+                    } else {
+                        Image(systemName: "gamecontroller")
+                            .font(.system(size: 70, weight: .light))
+                            .foregroundStyle(.secondary.opacity(0.6))
+                    }
                 }
-            }
-            .overlay {
-                coverBadges(for: game)
-            }
+                .clipShape(coverShape)
+                .overlay {
+                    if selection == game.id {
+                        coverShape.strokeBorder(Color.libraryAccent, lineWidth: 2.5)
+                    }
+                }
+                .overlay {
+                    coverBadges(for: game, platform: image != nil && platformArtwork == nil ? platform : nil)
+                }
+        }
     }
 
     @ViewBuilder
-    private func coverBadges(for game: Game) -> some View {
-        let platform = coverPlatforms[game.id.system]
+    private func coverBadges(for game: Game, platform: Platform?) -> some View {
         if game.isFavorite || platform != nil {
             GeometryReader { geometry in
                 let scale = min(1, geometry.size.width / 120, geometry.size.height / 44)

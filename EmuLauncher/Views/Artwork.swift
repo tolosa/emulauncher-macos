@@ -57,38 +57,41 @@ private actor ThumbnailCache {
     private func clear() { cache.removeAllObjects() }
 }
 
-struct Artwork: View {
+struct ArtworkImage<Content: View>: View {
     let request: ArtRequest
-    var mode: ContentMode = .fit
-    var fallback: String? = "gamecontroller"
-    var fallbackSize: CGFloat?
-    var showsShadow = false
+    @ViewBuilder var content: (Image?) -> Content
     @State private var image: CGImage?
 
-    static func clearCache() async { await ThumbnailCache.clearAll() }
-
     var body: some View {
+        // Keep the loading task attached even when the caller has no placeholder view.
         ZStack {
-            if let image {
-                let cover = Image(decorative: image, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: mode)
-                if showsShadow {
-                    cover.shadow(color: .black.opacity(0.50), radius: 3)
-                } else {
-                    cover
-                }
-            } else if let fallback {
-                Image(systemName: fallback)
-                    .font(.system(size: fallbackSize ?? (request.hasExtension ? 13 : 30), weight: .light))
-                    .foregroundStyle(.secondary.opacity(0.6))
-            }
+            content(image.map { Image(decorative: $0, scale: 1).resizable() })
         }
         .onDisappear { image = nil }
         .task(id: request) {
             image = nil
             let loaded = await ThumbnailCache.load(request)
             if !Task.isCancelled { image = loaded }
+        }
+    }
+}
+
+struct Artwork: View {
+    let request: ArtRequest
+    var mode: ContentMode = .fit
+    var fallback: String? = "gamecontroller"
+    var fallbackSize: CGFloat?
+    static func clearCache() async { await ThumbnailCache.clearAll() }
+
+    var body: some View {
+        ArtworkImage(request: request) { image in
+            if let image {
+                image.aspectRatio(contentMode: mode)
+            } else if let fallback {
+                Image(systemName: fallback)
+                    .font(.system(size: fallbackSize ?? (request.hasExtension ? 13 : 30), weight: .light))
+                    .foregroundStyle(.secondary.opacity(0.6))
+            }
         }
     }
 }
