@@ -37,7 +37,8 @@ struct ContentView: View {
     var body: some View {
         let requestedTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
         NavigationSplitView(columnVisibility: $columnVisibility) {
-            Sidebar(catalog: store.catalog, shelf: $shelf)
+            Sidebar(catalog: store.catalog, pinnedPlatformIDs: store.pinnedPlatformIDs,
+                    shelf: $shelf, togglePlatformPin: store.togglePlatformPin)
         } detail: {
             Group {
                 if store.loading && store.catalog.systems.isEmpty {
@@ -63,6 +64,9 @@ struct ContentView: View {
                              platformCount: shelf == .all && searchTerm.isEmpty && !showingFavorites ? store.catalog.byPlatform.count : nil,
                              platformArtwork: platform?.artwork,
                              platformROMBytes: platform.flatMap { store.catalog.romBytesByPlatform[$0.id] },
+                             platformPin: platform.map { system in
+                                 (store.pinnedPlatformIDs.contains(system.id), { store.togglePlatformPin(system.id) })
+                             },
                              searchTerm: searchTerm, searchScope: searchScope, favoritesOnly: showingFavorites,
                              onTitleScrollChange: { shelfTitleScrolledOut = $0 },
                              selection: $selection, launch: store.launch,

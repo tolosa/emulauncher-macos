@@ -107,6 +107,29 @@ private struct Fixture {
     #expect(updated.recent.first?.fields["name"] == nil)
 }
 
+@Test @MainActor func platformPinsSurviveReloadAndReopening() async throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    let suite = "EmuLauncherTests.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let originalGamelist = try Data(contentsOf: f.gamelist)
+    let store = LibraryStore(location: f.location, defaults: defaults)
+    await store.start()
+
+    #expect(store.pinnedPlatformIDs.isEmpty)
+    let platform = try #require(store.catalog.platformsWithGames.first)
+    store.togglePlatformPin(platform.id)
+    await store.reload()
+    #expect(store.pinnedPlatformIDs == [platform.id])
+
+    let reopened = LibraryStore(location: f.location, defaults: defaults)
+    #expect(reopened.pinnedPlatformIDs == [platform.id])
+    reopened.togglePlatformPin(platform.id)
+    #expect(LibraryStore(location: f.location, defaults: defaults).pinnedPlatformIDs.isEmpty)
+    #expect(try Data(contentsOf: f.gamelist) == originalGamelist)
+}
+
 @Test @MainActor func loadsAndClearsESDEFavorites() async throws {
     let f = try Fixture()
     defer { f.cleanup() }

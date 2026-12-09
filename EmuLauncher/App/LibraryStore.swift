@@ -3,6 +3,8 @@ import Observation
 
 @MainActor @Observable
 final class LibraryStore {
+    private static let pinnedPlatformIDsKey = "pinnedPlatformIDs"
+
     var catalog = Catalog()
     var loading = false
     var errorMessage: String?
@@ -15,14 +17,26 @@ final class LibraryStore {
     private(set) var revision = 0
     private(set) var reloadID = 0
     private(set) var location: Location
+    private(set) var pinnedPlatformIDs: Set<Platform.ID>
+    private let defaults: UserDefaults
 
-    init(location source: Location? = nil) {
+    init(location source: Location? = nil, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        pinnedPlatformIDs = Set(defaults.stringArray(forKey: Self.pinnedPlatformIDsKey) ?? [])
         if let source { location = source; return }
-        let defaults = UserDefaults.standard
         let home = defaults.string(forKey: "dataFolder") ?? NSHomeDirectory() + "/ES-DE"
         let app = defaults.string(forKey: "esApplication") ??
             ["/Applications/ES-DE.app", NSHomeDirectory() + "/Applications/ES-DE.app"].first { FileManager.default.fileExists(atPath: $0) } ?? "/Applications/ES-DE.app"
         location = Location(home: URL(fileURLWithPath: home), application: URL(fileURLWithPath: app))
+    }
+
+    func togglePlatformPin(_ id: Platform.ID) {
+        if pinnedPlatformIDs.contains(id) {
+            pinnedPlatformIDs.remove(id)
+        } else {
+            pinnedPlatformIDs.insert(id)
+        }
+        defaults.set(pinnedPlatformIDs.sorted(), forKey: Self.pinnedPlatformIDsKey)
     }
 
     func start() async {
@@ -56,7 +70,7 @@ final class LibraryStore {
         if application { panel.allowedContentTypes = [.applicationBundle] }
         let finish: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard let self, response == .OK, let url = panel.url else { return }
-            UserDefaults.standard.set(url.path, forKey: application ? "esApplication" : "dataFolder")
+            self.defaults.set(url.path, forKey: application ? "esApplication" : "dataFolder")
             self.location = Location(home: application ? self.location.home : url,
                                      application: application ? url : self.location.application)
             self.catalog = Catalog()

@@ -9,6 +9,7 @@ struct GameGrid: View {
     let platformCount: Int?
     let platformArtwork: URL?
     let platformROMBytes: Int64?
+    let platformPin: (isPinned: Bool, toggle: () -> Void)?
     let searchTerm: String
     let searchScope: String
     let favoritesOnly: Bool
@@ -160,10 +161,32 @@ struct GameGrid: View {
     private var header: some View {
         let artworkWidth: CGFloat = 88
         return VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
-                    titleHeight = height
+            HStack(spacing: 10) {
+                Text(title).font(.system(size: 32, weight: .bold)).tracking(-1)
+                if let platformPin {
+                    let actionTitle = platformPin.isPinned ? "Unpin Platform" : "Pin Platform"
+                    let glass: Glass = platformPin.isPinned ? .regular.tint(.libraryAccent) : .clear
+                    Button(action: platformPin.toggle) {
+                        Label(actionTitle, systemImage: platformPin.isPinned ? "pin.fill" : "pin")
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 24, height: 24)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(glass.interactive(), in: .circle)
+                    .help(actionTitle)
                 }
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+                titleHeight = height
+            }
+            .contextMenu {
+                if let platformPin {
+                    Button(platformPin.isPinned ? "Unpin Platform" : "Pin Platform",
+                           systemImage: platformPin.isPinned ? "pin.slash" : "pin", action: platformPin.toggle)
+                }
+            }
             HStack(spacing: 7) {
                 if searchTerm.isEmpty {
                     Text("\(games.count.formatted()) \(games.count == 1 ? "game" : "games")")
