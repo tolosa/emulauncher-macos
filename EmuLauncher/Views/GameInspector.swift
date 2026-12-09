@@ -31,7 +31,7 @@ struct GameInspector: View {
     private var lastPlayed: String {
         guard !game.lastPlayed.isEmpty else { return "Never played" }
         guard let date = PlayHistory.timestampFormatter().date(from: game.lastPlayed) else { return game.lastPlayed }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(.relative(presentation: .numeric, unitsStyle: .wide))
     }
 
     private var playTime: String {
@@ -61,7 +61,9 @@ struct GameInspector: View {
 
                 VStack(alignment: .leading, spacing: 13) {
                     identity
-                    quickFacts
+                    if hasMetadata("releasedate") || hasMetadata("players") || hasMetadata("rating") {
+                        quickFacts
+                    }
                     actions
                     if let description = game.fields["desc"], hasMetadata("desc") {
                         Text(description).font(.callout).foregroundStyle(.secondary)
@@ -133,8 +135,10 @@ struct GameInspector: View {
                 field("Players", icon: "person.2", value: value)
             }
             let rating = game.fields["rating"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let percent = Double(rating)?.formatted(.percent.precision(.fractionLength(0...1)))
-            field("Rating", icon: "star", value: percent ?? (rating.isEmpty ? "Unrated" : rating))
+            if !rating.isEmpty {
+                let percent = Double(rating)?.formatted(.percent.precision(.fractionLength(0...1)))
+                field("Rating", icon: "star", value: percent ?? rating)
+            }
         }
     }
 
