@@ -5,6 +5,7 @@ struct GameInspector: View {
     let platform: Platform
     let store: LibraryStore
     @Binding var pinnedGameID: Game.ID?
+    @State private var romSize: Int64?
     private let metadata: [String: (title: String, icon: String)] = [
         "releasedate": ("Released", "calendar"),
         "players": ("Players", "person.2"),
@@ -20,8 +21,8 @@ struct GameInspector: View {
         "scraperid": ("Scraper ID", "tag"),
         "controller": ("Controller", "gamecontroller")
     ]
-    private let compactFields = ["releasedate", "players", "rating", "kidgame",
-                                 "hidden", "nogamecount", "nomultiscrape"]
+    private let releaseFields = ["releasedate", "players"]
+    private let flagFields = ["kidgame", "hidden", "nogamecount", "nomultiscrape"]
     private let credits = ["developer", "publisher"]
     private let featured = ["name", "genre", "desc", "playcount", "playtime", "lastplayed", "path", "favorite"]
     private let fieldColumns = [GridItem(.flexible(), spacing: 10, alignment: .topLeading),
@@ -122,6 +123,15 @@ struct GameInspector: View {
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(pinnedGameID == game.id ? .hard : .automatic, for: .top)
+        .task(id: game.rom) {
+            romSize = nil
+            let bytes = await Task.detached(priority: .utility) { [url = game.rom] () -> Int64? in
+                let values = try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                guard values?.isRegularFile == true, let size = values?.fileSize else { return nil }
+                return Int64(size)
+            }.value
+            if !Task.isCancelled { romSize = bytes }
+        }
         .id(game.id)
     }
 
@@ -141,16 +151,26 @@ struct GameInspector: View {
     }
 
     private var details: some View {
-        let compactKeys = compactFields.filter(hasMetadata)
-        let reserved = Set(featured + compactFields + credits)
+        let releaseKeys = releaseFields.filter(hasMetadata)
+        let reserved = Set(featured + releaseFields + ["rating"] + flagFields + credits)
         let remainingKeys = game.fields.keys.filter { !reserved.contains($0) && hasMetadata($0) }.sorted()
 
         return VStack(alignment: .leading, spacing: 9) {
             Text("Game details").font(.headline)
-            if !compactKeys.isEmpty {
+            if !releaseKeys.isEmpty {
                 LazyVGrid(columns: fieldColumns, alignment: .leading, spacing: 8) {
-                    ForEach(compactKeys, id: \.self, content: metadataField)
+                    ForEach(releaseKeys, id: \.self, content: metadataField)
                 }
+            }
+            LazyVGrid(columns: fieldColumns, alignment: .leading, spacing: 8) {
+                if hasMetadata("rating") {
+                    metadataField("rating")
+                } else {
+                    field("Rating", icon: "star", value: "Unrated")
+                }
+                field("ROM file size", icon: "internaldrive",
+                      value: romSize?.formatted(.byteCount(style: .file)) ?? "—")
+                ForEach(flagFields.filter(hasMetadata), id: \.self, content: metadataField)
             }
             ForEach(credits.filter(hasMetadata) + remainingKeys, id: \.self, content: metadataField)
             if let emulator = platform.command(for: game, perGame: store.catalog.perGame) {
