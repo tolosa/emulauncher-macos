@@ -42,6 +42,7 @@ struct Sidebar: View {
                 Text((catalog.byPlatform[system.id]?.count ?? 0).formatted())
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
+            .padding(.leading, -5)
             .contentShape(.rect)
             .contextMenu {
                 Button(isPinned ? "Unpin Platform" : "Pin Platform", systemImage: isPinned ? "pin.slash" : "pin") {
