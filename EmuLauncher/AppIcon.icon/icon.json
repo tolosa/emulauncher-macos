@@ -8,35 +8,6 @@
   },
   "groups" : [
     {
-      "blur-material" : 0.24,
-      "layers" : [
-        {
-          "image-name" : "Cursor.svg",
-          "name" : "Cursor"
-        },
-        {
-          "glass" : false,
-          "image-name" : "Click.svg",
-          "name" : "Click marks"
-        }
-      ],
-      "lighting" : "individual",
-      "refractivity" : {
-        "depth" : 0.28,
-        "enabled" : true,
-        "strength" : 0.27
-      },
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.48
-      },
-      "specular" : "inside",
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.28
-      }
-    },
-    {
       "blur-material" : 0.32,
       "layers" : [
         {
