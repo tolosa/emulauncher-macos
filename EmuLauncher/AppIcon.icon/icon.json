@@ -1,0 +1,74 @@
+{
+  "features" : [
+    "refractivity",
+    "specular-location"
+  ],
+  "fill" : {
+    "solid" : "extended-gray:0.00000,1.00000"
+  },
+  "groups" : [
+    {
+      "blur-material" : 0.24,
+      "layers" : [
+        {
+          "image-name" : "Cursor.svg",
+          "name" : "Cursor"
+        },
+        {
+          "glass" : false,
+          "image-name" : "Click.svg",
+          "name" : "Click marks"
+        }
+      ],
+      "lighting" : "individual",
+      "refractivity" : {
+        "depth" : 0.28,
+        "enabled" : true,
+        "strength" : 0.27
+      },
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.48
+      },
+      "specular" : "inside",
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.28
+      }
+    },
+    {
+      "blur-material" : 0.32,
+      "layers" : [
+        {
+          "glass" : false,
+          "image-name" : "Eyes.svg",
+          "name" : "Eyes"
+        },
+        {
+          "image-name" : "Ghost.svg",
+          "name" : "Ghost"
+        }
+      ],
+      "lighting" : "individual",
+      "refractivity" : {
+        "depth" : 0.24,
+        "enabled" : true,
+        "strength" : 0.22
+      },
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.3
+      },
+      "specular" : "inside",
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.2
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}

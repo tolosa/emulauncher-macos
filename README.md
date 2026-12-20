@@ -6,13 +6,7 @@ A native SwiftUI game library for macOS 26 or later. EmuLauncher reads the insta
 
 Open `EmuLauncher.xcodeproj` in Xcode 26 or later, select the **EmuLauncher** scheme and **My Mac**, then press ⌘R. Press ⌘U to run the compatibility tests.
 
-You can also build and launch the app from the terminal.
-
-~~~sh
-./script/build_and_run.sh
-~~~
-
-Use `./script/build_and_run.sh --build` to build `dist/EmuLauncher.app` without launching it. To run the tests from the terminal, use the same Xcode scheme.
+To run the tests from the terminal, use the same Xcode scheme.
 
 ~~~sh
 xcodebuild -project EmuLauncher.xcodeproj -scheme EmuLauncher -destination "platform=macOS,arch=$(uname -m)" test

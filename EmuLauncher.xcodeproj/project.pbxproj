@@ -26,8 +26,6 @@
 		EA0000000000000000000019 /* Exceptions for "EmuLauncher" folder in "EmuLauncher" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				CExpat/module.modulemap,
-				CExpat/shim.h,
 				Info.plist,
 			);
 			target = EA0000000000000000000011 /* EmuLauncher */;
