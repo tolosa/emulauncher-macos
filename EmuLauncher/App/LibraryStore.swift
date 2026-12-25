@@ -98,6 +98,13 @@ final class LibraryStore {
         } catch { errorMessage = "Couldn’t update the favorite for \(game.name).\n\n\(error.localizedDescription)" }
     }
 
+    func revealInFinder(_ game: Game) {
+        let rom = game.rom
+        if !NSWorkspace.shared.selectFile(rom.path, inFileViewerRootedAtPath: rom.deletingLastPathComponent().path) {
+            errorMessage = "Couldn’t reveal the ROM for \(game.name).\n\n\(rom.path)"
+        }
+    }
+
     func launch(_ game: Game) {
         guard !busy, let system = catalog.systems.first(where: { $0.id == game.id.system }) else { return }
         do {

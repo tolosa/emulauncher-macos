@@ -3,6 +3,7 @@ import SwiftUI
 extension FocusedValues {
     @Entry var focusLibrarySearch: (() -> Void)?
     @Entry var gameDetailsVisibility: Binding<Bool>?
+    @Entry var selectedGame: Game?
 }
 
 @MainActor
@@ -60,6 +61,7 @@ struct EmuLauncherApp: App {
             SidebarCommands()
             LibrarySearchCommands()
             GameDetailsCommands()
+            GameCommands(store: store)
             CommandGroup(after: .newItem) {
                 Button("Reload Library") { Task { await store.reload() } }
                     .keyboardShortcut("r").disabled(store.busy)
@@ -67,6 +69,20 @@ struct EmuLauncherApp: App {
                 Button("Choose ES-DE Data Folder…") { store.choose(application: false) }.disabled(store.busy)
                 Button("Choose ES-DE Application…") { store.choose(application: true) }.disabled(store.busy)
             }
+        }
+    }
+}
+
+private struct GameCommands: Commands {
+    let store: LibraryStore
+    @FocusedValue(\.selectedGame) private var game
+
+    var body: some Commands {
+        CommandMenu("Game") {
+            Button("Reveal in Finder") {
+                if let game { store.revealInFinder(game) }
+            }
+            .disabled(game == nil)
         }
     }
 }

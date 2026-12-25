@@ -36,6 +36,7 @@ struct ContentView: View {
 
     var body: some View {
         let requestedTerm = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let game = visible.first { $0.id == selection }
         NavigationSplitView(columnVisibility: $columnVisibility) {
             Sidebar(catalog: store.catalog, pinnedPlatformIDs: store.pinnedPlatformIDs,
                     shelf: $shelf, togglePlatformPin: store.togglePlatformPin)
@@ -65,7 +66,7 @@ struct ContentView: View {
                              },
                              searchTerm: searchTerm, searchScope: searchScope, favoritesOnly: showingFavorites,
                              onTitleScrollChange: { shelfTitleScrolledOut = $0 },
-                             selection: $selection, launch: store.launch,
+                             selection: $selection, launch: store.launch, revealInFinder: store.revealInFinder,
                              canToggleFavorite: store.canToggleFavorite, toggleFavorite: store.toggleFavorite)
                         .id(currentShelf)
                         .id(store.reloadID)
@@ -73,10 +74,9 @@ struct ContentView: View {
             }
             .toolbar(removing: .title)
             .scrollEdgeEffectStyle(.hard, for: .top)
-            .toolbar { gamesToolbar }
+            .toolbar { gamesToolbar(for: game) }
         }
         .inspector(isPresented: $showInspector) {
-            let game = visible.first { $0.id == selection }
             Group {
                 if let game, let platform = store.catalog.systems.first(where: { $0.id == game.id.system }) {
                     GameInspector(game: game, platform: platform, store: store, pinnedGameID: $pinnedGameID)
@@ -86,38 +86,28 @@ struct ContentView: View {
             }
             .inspectorColumnWidth(min: 240, ideal: 292, max: 380)
             .toolbar {
-                if showInspector, let game, game.id == pinnedGameID {
-                    ToolbarItem {
-                        Text(game.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                            .frame(maxWidth: 170, alignment: .leading)
-                            .padding(.leading, 10)
-                            .help(game.name)
+                if showInspector {
+                    gameActionsItem(for: game, placement: .automatic)
+                    if let game, game.id == pinnedGameID {
+                        ToolbarItem {
+                            Text(game.name)
+                                .font(.headline)
+                                .lineLimit(1)
+                                .frame(maxWidth: 170, alignment: .leading)
+                                .padding(.leading, 10)
+                                .help(game.name)
+                        }
+                        .sharedBackgroundVisibility(.hidden)
                     }
-                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarSpacer(.flexible)
+                    gameDetailsItem(placement: .automatic)
                 }
-                ToolbarSpacer(.flexible)
-                ToolbarItem {
-                    let title = showInspector ? "Hide Game Details" : "Show Game Details"
-                    Button { showInspector.toggle() } label: {
-                        Label(title, systemImage: "sidebar.right")
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 18))
-                            .frame(width: 36, height: 36)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .help(title)
-                    .padding(.trailing, 5)
-                }
-                .sharedBackgroundVisibility(.hidden)
             }
         }
         .frame(minWidth: 850, minHeight: 530)
         .focusedSceneValue(\.focusLibrarySearch, { searchFocusRequest += 1 })
         .focusedSceneValue(\.gameDetailsVisibility, $showInspector)
+        .focusedSceneValue(\.selectedGame, game)
         .safeAreaInset(edge: .bottom) {
             if store.pending != nil && !store.saving {
                 HStack {
@@ -151,7 +141,7 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder
-    private var gamesToolbar: some ToolbarContent {
+    private func gamesToolbar(for game: Game?) -> some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             let toolbarTitle = shelfTitleScrolledOut ? title : "EmuLauncher"
             HStack(spacing: 6) {
@@ -180,19 +170,15 @@ struct ContentView: View {
         ToolbarSpacer(.flexible, placement: .navigation)
         ToolbarItem(placement: .primaryAction) {
             let title = shelf == .favorites ? "Showing Favorites" : (favoritesOnly ? "Clear Favorites Filter" : "Show Only Favorites")
-            Button { favoritesOnly.toggle() } label: {
-                Label(title, systemImage: showingFavorites ? "heart.fill" : "heart")
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 18))
-                    .frame(width: 36, height: 36)
-                    .contentShape(.circle)
+            Button(title, systemImage: showingFavorites ? "heart.fill" : "heart") {
+                favoritesOnly.toggle()
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .labelStyle(.iconOnly)
+            .tint(.primary)
             .disabled(shelf == .favorites || store.catalog.systems.isEmpty)
             .help(title)
         }
-        .sharedBackgroundVisibility(.hidden)
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             HStack(spacing: 4) {
                 Button {
@@ -231,6 +217,39 @@ struct ContentView: View {
         ToolbarItem(placement: .primaryAction) {
             ToolbarSearchField(text: $query, focusRequest: searchFocusRequest)
                 .frame(width: 180, height: 36)
+        }
+        if !showInspector {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            gameActionsItem(for: game, placement: .primaryAction)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            gameDetailsItem(placement: .primaryAction)
+        }
+    }
+
+    private func gameActionsItem(for game: Game?, placement: ToolbarItemPlacement) -> some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            Menu("Game Actions", systemImage: "ellipsis") {
+                Button("Reveal in Finder") {
+                    if let game { store.revealInFinder(game) }
+                }
+            }
+            .labelStyle(.iconOnly)
+            .menuIndicator(.hidden)
+            .tint(.primary)
+            .disabled(game == nil)
+            .help("Game Actions")
+        }
+    }
+
+    private func gameDetailsItem(placement: ToolbarItemPlacement) -> some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            let title = showInspector ? "Hide Game Details" : "Show Game Details"
+            Button(title, systemImage: "sidebar.right") {
+                showInspector.toggle()
+            }
+            .labelStyle(.iconOnly)
+            .tint(.primary)
+            .help(title)
         }
     }
 

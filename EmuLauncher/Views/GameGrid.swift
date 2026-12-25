@@ -16,6 +16,7 @@ struct GameGrid: View {
     let onTitleScrollChange: (Bool) -> Void
     @Binding var selection: Game.ID?
     let launch: (Game) -> Void
+    let revealInFinder: (Game) -> Void
     let canToggleFavorite: Bool
     let toggleFavorite: (Game.ID) async -> Void
     @FocusState private var focused: Bool
@@ -52,6 +53,7 @@ struct GameGrid: View {
                                             Task { await toggleFavorite(game.id) }
                                         }
                                         .disabled(!canToggleFavorite)
+                                        Button("Reveal in Finder") { revealInFinder(game) }
                                     }
                                     .id(game.id)
                                 }
